@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write a character</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Write a character</h1>
+  <p class="lead">Strokes in any order and direction. What you write stays in this page.</p>
+  <div class="work">
+    <div>
+      <canvas class="pad" id="pad" aria-label="Writing area"></canvas>
+      <div class="row">
+        <button id="undo" disabled>Undo stroke</button>
+        <button id="clear" disabled>Clear drawing</button>
+        <select id="script" aria-label="Script"></select>
+      </div>
+    </div>
+    <div>
+      <h2>It may be</h2>
+      <ol class="found" id="found"></ol>
+      <h2 id="is">Check it against</h2>
+      <div class="row">
+        <input class="expected char" id="expected" aria-labelledby="is" autocomplete="off" lang="zh-Hans">
+        <span class="row pairs char" id="pairs" style="margin-top:0"></span>
+      </div>
+      <p class="verdict" id="verdict" role="status"></p>
+    </div>
+  </div>
+</main>
+<script src="ort/ort.wasm.min.js"></script>
+<script type="module">
+import { load } from '../js/inkji.js';
+import { Pad } from './pad.js';
+
+const SCRIPTS = { zh: { name: 'Simplified Chinese', lang: 'zh-Hans', pairs: '千干未末土士' }, 'zh-tw': { name: 'Traditional Chinese', lang: 'zh-Hant', pairs: '未末土士己已' }, ja: { name: 'Japanese', lang: 'ja', pairs: 'シツソン未末' } };
+const $ = id => document.getElementById(id);
+const address = new URLSearchParams(location.search);
+let reader = null, turn = 0;
+
+const pad = new Pad($('pad'), update);
+
+for (let i = 0; i < 10; i++) $('found').append(Object.assign(document.createElement('li'), { innerHTML: '<button disabled><span class="char">&nbsp;</span><span class="share">&nbsp;</span></button>' }));
+const cells = [...$('found').querySelectorAll('button')];
+for (const b of cells) b.onclick = () => expect(b.firstChild.textContent);
+
+function expect(char) {
+  $('expected').value = char;
+  update();
+}
+
+async function update() {
+  const mine = ++turn, empty = !pad.strokes.length, strokes = structuredClone(pad.strokes), wanted = [...$('expected').value.trim()].pop() ?? '';
+  $('undo').disabled = $('clear').disabled = empty;
+  if (!reader) return;
+  const found = await reader.recognize(strokes), checked = wanted && !empty ? await reader.check(strokes, wanted) : null;
+  if (mine !== turn) return;
+  cells.forEach((b, i) => {
+    const f = found[i], share = f ? Math.round(100 * f.probability) : 0;
+    b.disabled = !f;
+    b.firstChild.textContent = f ? f.char : '\u00a0';
+    b.lastChild.textContent = f ? (share ? `${share} %` : '< 1 %') : '\u00a0';
+  });
+  const say = (text, look = '') => { $('verdict').textContent = text; $('verdict').className = `verdict ${look}`; };
+  if (!checked) say('');
+  else if (checked.ok === null) say(`The model does not know ${wanted}.`);
+  else if (checked.ok && checked.looksLike) say(`This may be ${wanted}, but it looks more like ${checked.looksLike}.`, 'doubt');
+  else if (checked.ok) say(`Yes, this is ${wanted}.`, 'good');
+  else if (checked.reason === 'other') say(`This looks like ${checked.looksLike}, not ${wanted}.`, 'doubt');
+  else say(`Something is missing or out of place in ${wanted}.`, 'doubt');
+}
+
+async function choose(script) {
+  const { lang, pairs } = SCRIPTS[script];
+  reader = null;
+  $('script').value = script;
+  for (const e of [$('found'), $('expected'), $('pairs'), $('verdict')]) e.lang = lang;
+  $('pairs').replaceChildren(...[...pairs].map(c => Object.assign(document.createElement('button'), { textContent: c, onclick: () => expect(c) })));
+  $('verdict').className = 'verdict';
+  $('verdict').textContent = 'Loading the model';
+  history.replaceState(null, '', script === 'zh' ? location.pathname : `?script=${script}`);
+  try {
+    const next = await load(script, { models: '../models/' });
+    if ($('script').value !== script) return;
+    reader = next;
+    $('verdict').textContent = '';
+    document.body.dataset.ready = script;
+    update();
+  } catch (e) {
+    $('verdict').textContent = 'The model did not load. Reload the page to try again.';
+    console.error(e);
+  }
+}
+
+$('undo').onclick = () => pad.undo();
+$('clear').onclick = () => pad.clear();
+$('expected').oninput = update;
+$('expected').onfocus = () => $('expected').select();
+$('script').onchange = () => choose($('script').value);
+
+const here = (await (await fetch('../models/index.json')).json()).scripts;
+$('script').append(...here.map(s => new Option(SCRIPTS[s].name, s)));
+$('script').hidden = here.length < 2;
+choose(here.includes(address.get('script')) ? address.get('script') : here[0]);
+</script>
+</body>
+</html>

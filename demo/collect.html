@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collect handwriting</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Collect handwriting</h1>
+  <p class="lead">Write as you normally do. The drawings stay in this browser until you save them to a file; nothing is sent.</p>
+  <div class="work">
+    <div>
+      <canvas class="pad" id="pad" aria-label="Writing area"></canvas>
+      <div class="row">
+        <button class="main" id="keep" disabled>Keep drawing</button>
+        <button id="undo" disabled>Undo stroke</button>
+        <button id="clear" disabled>Clear drawing</button>
+      </div>
+    </div>
+    <div>
+      <h2>Write this character</h2>
+      <p class="prompt char" id="prompt"></p>
+      <div class="row" style="margin:0 0 24px">
+        <button id="skip">Skip character</button>
+        <span id="left"></span>
+      </div>
+      <label for="list">Characters to write</label>
+      <textarea class="char" id="list" rows="3" spellcheck="false"></textarea>
+      <div class="row">
+        <button id="save" disabled>Save file</button>
+        <button class="danger" id="drop" disabled>Delete drawings</button>
+      </div>
+    </div>
+  </div>
+</main>
+<script type="module">
+import { Pad } from './pad.js';
+
+const LIST = '千干未末土士己已日曰人入大太天夫王玉午牛田由甲申刀力几凡侍待折拆晴睛清情免兔住往候侯问间石右永学你我他说书马鸟龙国家';
+const $ = id => document.getElementById(id);
+const store = { get: (k, or) => JSON.parse(localStorage.getItem('collect.' + k) ?? 'null') ?? or, set: (k, v) => localStorage.setItem('collect.' + k, JSON.stringify(v)) };
+// a random number instead of a name: it only keeps the drawings of one person together
+const writer = store.get('writer', Math.random().toString(36).slice(2, 10));
+store.set('writer', writer);
+let drawings = store.get('drawings', []), place = store.get('place', 0);
+$('list').value = store.get('list', LIST);
+const pad = new Pad($('pad'), show);
+const list = () => [...$('list').value.replace(/\s/g, '')];
+
+function show() {
+  const all = list(), empty = !pad.strokes.length;
+  if (place >= all.length) place = 0;
+  $('prompt').textContent = all[place] ?? '';
+  $('left').textContent = all.length ? `${place + 1} of ${all.length}` : '';
+  $('keep').disabled = empty || !all.length;
+  $('undo').disabled = $('clear').disabled = empty;
+  $('skip').disabled = all.length < 2;
+  $('save').disabled = $('drop').disabled = !drawings.length;
+  $('save').textContent = drawings.length ? `Save file (${drawings.length})` : 'Save file';
+}
+
+function next() {
+  place = (place + 1) % list().length;
+  store.set('place', place);
+  pad.clear();
+}
+
+$('keep').onclick = () => {
+  const n = Math.max(0, ...drawings.map(d => Number(d.id.split('/')[1]) + 1));
+  drawings.push({ id: `${writer}/${n}`, char: list()[place], writer, pointer: pad.pointer, strokes: pad.strokes });
+  store.set('drawings', drawings);
+  next();
+};
+$('skip').onclick = next;
+$('undo').onclick = () => pad.undo();
+$('clear').onclick = () => pad.clear();
+$('list').oninput = () => { store.set('list', $('list').value); place = 0; store.set('place', 0); show(); };
+$('save').onclick = () => {
+  const url = URL.createObjectURL(new Blob([drawings.map(d => JSON.stringify(d) + '\n').join('')], { type: 'application/jsonl' }));
+  Object.assign(document.createElement('a'), { href: url, download: `handwriting-${writer}.jsonl` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+};
+$('drop').onclick = () => {
+  if (!confirm(`Delete ${drawings.length} drawings from this browser?`)) return;
+  drawings = [];
+  store.set('drawings', drawings);
+  show();
+};
+show();
+</script>
+</body>
+</html>

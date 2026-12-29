@@ -1,0 +1,1 @@
+ONNX Runtime Web 1.31.1, unchanged files of the npm package [onnxruntime-web](https://www.npmjs.com/package/onnxruntime-web). MIT licence, Copyright (c) Microsoft Corporation: <https://github.com/microsoft/onnxruntime/blob/main/LICENSE>.

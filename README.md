@@ -1,0 +1,99 @@
+# inkji
+
+[中文](README.zh.md) · [日本語](README.ja.md)
+
+Reads one handwritten Chinese character from its pen strokes, and checks whether a drawing really is the character it should be. It runs in the browser, in Node and in Python, without a server: a 19 MB model and a small library on top of ONNX Runtime (in a web page another 15 MB, 4 MB compressed).
+
+![A handwritten 千 with the list of what it may be, checked against 干](docs/demo.png)
+
+- **Recognize:** strokes in, a ranked list of characters out.
+- **Check:** strokes and the expected character in, a verdict out: right, *looks like 千*, or *something is missing*. The whole drawing is judged at once, so the order, the number and the direction of the strokes play no part. (To teach stroke order, use [Hanzi Writer](https://hanziwriter.org), which checks stroke by stroke.)
+
+It knows 7,220 simplified characters. Traditional and Japanese are in training.
+
+## In a web page
+
+Copy `js/`, `models/` and `demo/ort/` (ONNX Runtime Web) to your site. The page must come from a web server, not from a file.
+
+```html
+<script src="ort/ort.wasm.min.js"></script>
+<script type="module">
+  import { load } from './js/inkji.js';
+  const zh = await load('zh', { models: './models/' });
+
+  const strokes = [[[82, 18], [60, 30], [34, 38]], [[18, 52], [50, 50], [88, 47]], [[52, 34], [52, 60], [51, 92]]];
+  console.log(await zh.recognize(strokes));    // [{ char: '千', probability: 0.75 }, { char: '干', ... }, ...]
+  console.log(await zh.check(strokes, '千'));   // { ok: true, reason: null, looksLike: null, ... }
+</script>
+```
+
+`strokes` is an array of strokes, each an array of points `[x, y]`, with y growing downwards; any size and position. To collect them from a finger, a pen or a mouse, take `demo/pad.js`:
+
+```html
+<canvas id="pad" style="width: 300px; height: 300px; touch-action: none; border: 1px solid"></canvas>
+<script type="module">
+  import { Pad } from './pad.js';
+  const pad = new Pad(document.getElementById('pad'), () => console.log(pad.strokes));   // after every stroke
+  // pad.clear() empties it, pad.undo() takes the last stroke back
+</script>
+```
+
+With a bundler or in Node: `npm install --install-links path/to/this/folder` and `import { load } from 'inkji'`; ONNX Runtime comes along as a dependency.
+
+## In Python
+
+```sh
+pip install .
+```
+
+```python
+import inkji
+
+strokes = [[(82, 18), (60, 30), (34, 38)], [(18, 52), (50, 50), (88, 47)], [(52, 34), (52, 60), (51, 92)]]
+inkji.recognize(strokes, "zh")      # [('千', 0.75), ('干', 0.14), ...]
+inkji.check(strokes, "千", "zh")    # {'ok': True, 'reason': None, 'looks_like': None, ...}
+```
+
+## What `check` answers
+
+| `ok` | `reason` | meaning |
+|---|---|---|
+| `true` | – | It passes. If `looksLike` (Python: `looks_like`) names a character, that one is more probable: the drawing can be read either way. |
+| `false` | `other` | It looks like the character in `looksLike`. |
+| `false` | `incomplete` | Something is missing or out of place. |
+| `false` | `empty` | Nothing is written. |
+| `null` (Python: `None`) | `unknown` | The model does not know the expected character, or it is not a single character. |
+
+## Options
+
+| | JavaScript | Python |
+|---|---|---|
+| Choose only from these characters | `zh.recognize(strokes, { only: '千干王' })` | `inkji.recognize(strokes, "zh", only="千干王")` |
+| How many to list (10) | `zh.recognize(strokes, { count: 5 })` | `inkji.recognize(strokes, "zh", count=5)` |
+| How many of a hundred right drawings may be questioned: 1, 2 (default) or 5; the higher, the more mistakes are noticed | `zh.check(strokes, '千', { strictness: 5 })` | `inkji.check(strokes, "千", "zh", strictness=5)` |
+
+An empty drawing gives an empty list.
+
+## How well it reads
+
+@TABLE
+
+How it was measured, the other engines and what these numbers do not say: [benchmark/](benchmark/README.md). You can recount every table with one command.
+
+**Not measured:** fingers and mice, and the handwriting of learners. The missing strokes were taken away from complete drawings, not left out by people. Characters that people write alike when they write fast (己 and 已, 请 and 清) stay hard. Seven rare characters (飏 袴 飖 䯄 嚱 䝙 㧑) were put together from parts of real handwriting; nobody's own writing of them was available.
+
+## Try it
+
+```sh
+python -m http.server
+```
+
+Open <http://localhost:8000/demo/>. What you write stays in the page. <http://localhost:8000/demo/collect.html> collects handwriting into a file on your computer; drawings by finger or mouse are what this project lacks most.
+
+## How it works
+
+The model draws the strokes as smooth lines into a 64 × 64 picture and a small convolutional network reads it. One output scores every character, a second one says how surely the drawing is the whole expected character. The two kinds of mistakes have separate thresholds, set on writers who took no part in training or in the test. The file format is described in [models/](models/README.md).
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). **The models are for non-commercial use only** (CC BY-NC-SA 4.0), because the handwriting they learned from is: [models/](models/README.md).

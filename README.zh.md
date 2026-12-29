@@ -1,0 +1,29 @@
+# inkji
+
+[English](README.md) · [日本語](README.ja.md)
+
+根据笔画识别单个手写汉字，并检查写出来的字是不是应该写的那个字。可在浏览器、Node 和 Python 中运行，不需要服务器：一个 19 MB 的 ONNX 模型加一个小程序库。
+
+- **识别：** 输入笔画，得到按可能性排列的候选字。
+- **检查：** 输入笔画和应写的字，得到结论：正确、*看起来像“千”*，或*缺少了什么*。程序看的是整个字，与笔顺、笔画数和运笔方向无关。
+
+目前认识 7,220 个简体字，繁体字和日文正在训练中。
+
+```js
+import { load } from './js/inkji.js';
+const zh = await load('zh', { models: './models/' });
+await zh.recognize(strokes);      // [{ char: '千', probability: 0.75 }, ...]
+await zh.check(strokes, '千');     // { ok: true, reason: null, looksLike: null, ... }
+```
+
+```python
+import inkji
+inkji.recognize(strokes, "zh")
+inkji.check(strokes, "千", "zh")
+```
+
+`strokes` 是笔画的列表，每一笔是点 `[x, y]` 的列表，y 向下增大，大小和位置不限。
+
+安装方法、测试结果和尚未测量的内容见[英文说明](README.md)，与其他识别程序的比较见 [benchmark/](benchmark/README.md)。手指和鼠标书写还没有测量过；可以用 `demo/collect.html` 收集自己的笔迹，数据只保存在你的电脑上。
+
+代码采用 MIT 许可证，模型仅限非商业使用，见 [models/](models/README.md)。
