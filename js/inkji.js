@@ -3,7 +3,7 @@
 //   import { load } from './js/inkji.js';
 //   const zh = await load('zh', { models: './models/' });
 //   await zh.recognize(strokes);          // [{ char: '千', probability: 0.98 }, ...]
-//   await zh.check(strokes, '干');        // { ok: false, reason: 'other', looksLike: '千', ... }
+//   await zh.check(strokes, '王');        // { ok: false, reason: 'other', looksLike: '千', ... }
 //
 // strokes: an array of strokes, each an array of points [x, y]. y grows downwards; any unit, size and position will do.
 // The order and the direction of the strokes play no part. Nothing leaves the device.
@@ -24,6 +24,7 @@ async function read(file) {
   }
   const answer = await fetch(file);
   if (!answer.ok) throw new Error(`${file}: ${answer.status}`);
+  if (/text\/html/.test(answer.headers.get('content-type'))) throw new Error(`${file}: a web page came instead of the model; give load() the address of the models folder: { models: '/models/' }`);
   return new Uint8Array(await answer.arrayBuffer());
 }
 
@@ -105,10 +106,13 @@ export class Recognizer {
 }
 
 // script: 'zh' (simplified Chinese), 'zh-tw' (traditional Chinese) or 'ja' (Japanese)
-// models: address of the folder with <script>.onnx and <script>.json; ort: ONNX Runtime, when it is neither global nor installed
+// models: address of the folder (in Node also a path) with <script>.onnx and <script>.json; ort: ONNX Runtime, when it is neither global nor installed
 export async function load(script = 'zh', { models, ort } = {}) {
   const engine = await runtime(ort);
-  const base = new URL(models ?? '../models/', models && globalThis.document ? document.baseURI : import.meta.url);
+  let from = import.meta.url;
+  if (models && globalThis.document) from = document.baseURI;
+  else if (models && globalThis.process?.versions?.node) from = (await import('node:url')).pathToFileURL(process.cwd() + '/').href;
+  const base = new URL(models ? String(models).replace(/\/?$/, '/') : '../models/', from);
   const [net, meta] = await Promise.all([read(new URL(`${script}.onnx`, base).href), read(new URL(`${script}.json`, base).href)]);
   const session = await engine.InferenceSession.create(net, { executionProviders: ['wasm'] });
   return new Recognizer(engine, session, JSON.parse(new TextDecoder().decode(meta)));
