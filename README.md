@@ -76,7 +76,15 @@ An empty drawing gives an empty list.
 
 ## How well it reads
 
-@TABLE
+3,600 characters written quickly with a pen by 60 people of whom this model has seen nothing (the ICDAR 2013 competition set; what the other two learned from is not known), in per cent:
+
+| | right one first | among the first ten | a look-alike noticed | a missing stroke noticed | right ones questioned for it |
+|---|---:|---:|---:|---:|---:|
+| **inkji**, `check` with `strictness` 5 | 96.5 | 99.8 | 94.2 | 84.3 | 3.6 |
+| [Google ML Kit Digital Ink](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | 97.1 | 99.7 | 96.9 | 36.1 | 3.3 |
+| [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 78.1 | 95.4 | 94.2 | 58.7 | 21.7 |
+
+Google's recognizer finds the right character slightly more often. It runs only inside Android and iOS apps and says nothing about completeness: the last three columns question a drawing whenever the expected character is not its first guess. With the default `strictness` 2, inkji questions 1.5 % of right drawings and notices 87.7 % of the look-alikes and 73.2 % of the missing strokes.
 
 How it was measured, the other engines and what these numbers do not say: [benchmark/](benchmark/README.md). You can recount every table with one command.
 

@@ -41,8 +41,8 @@ export class Pad {
   undo() { this.strokes.pop(); this.draw(); this.changed(); }
   clear() { this.strokes = []; this.draw(); this.changed(); }
 
-  draw() {
-    const side = Math.round(this.canvas.clientWidth * devicePixelRatio), g = this.canvas.getContext('2d'), look = getComputedStyle(this.canvas);
+  draw() { // willReadFrequently: drawn without the graphics chip, which on some phones shows nothing
+    const side = Math.round(this.canvas.clientWidth * devicePixelRatio), g = this.canvas.getContext('2d', { willReadFrequently: true }), look = getComputedStyle(this.canvas);
     if (this.canvas.width !== side || this.canvas.height !== side) this.canvas.width = this.canvas.height = side;
     g.clearRect(0, 0, side, side);
     g.strokeStyle = look.getPropertyValue('--line') || 'silver';

@@ -7,10 +7,18 @@ Made by `python benchmark/run.py`. How it is measured and what the numbers do no
 | Engine | first | in 5 | in 10 | first of 3,755 | in 5 | in 10 | worst / median / best writer | ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | **inkji** (this repository) | 96.5 | 99.4 | 99.8 | 97.0 | 99.6 | 99.8 | 73.3 / 98.3 / 100.0 | 12 |
+| [Google ML Kit Digital Ink, zh-Hani-CN](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | 97.1 | 99.5 | 99.7 | 97.3 | 99.5 | 99.7 | 78.3 / 98.3 / 100.0 | 12 |
 | [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 78.1 | 92.3 | 95.4 | 79.2 | 93.7 | 96.1 | 28.3 / 81.7 / 96.7 | 73 |
 | [HanziLookupJS, data `mmah`](https://github.com/gugray/HanziLookupJS) | 3.7 | 6.8 | 8.2 | 4.8 | 8.2 | 9.6 | 0.0 / 1.7 / 28.3 | 2 |
 | [HanziLookupJS, data `orig`](https://github.com/gugray/HanziLookupJS) | 1.6 | 3.8 | 4.8 | 2.1 | 4.4 | 5.8 | 0.0 / 1.7 / 15.0 | 2 |
 | [cnn_chinese_hw](https://github.com/mcyph/cnn_chinese_hw) | 7.2 | 12.8 | 15.6 | 9.8 | 17.3 | 21.1 | 0.0 / 6.7 / 55.0 | 52 |
+
+## Recognizing: the whole competition set, 224,590 drawings, 60 writers
+
+| Engine | first | in 5 | in 10 | first of 3,755 | in 5 | in 10 | worst / median / best writer | ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [HanziLookupJS, data `mmah`](https://github.com/gugray/HanziLookupJS) | 4.0 | 7.3 | 8.9 | 5.0 | 8.8 | 10.5 | 0.0 / 2.2 / 32.4 | 3 |
+| [HanziLookupJS, data `orig`](https://github.com/gugray/HanziLookupJS) | 1.7 | 3.6 | 4.7 | 2.1 | 4.4 | 5.8 | 0.0 / 0.8 / 14.0 | 2 |
 
 ## Checking a character against the one it should be
 
@@ -22,6 +30,8 @@ By the ranked list alone, for every engine the same way:
 | --- | --- | ---: | ---: | ---: |
 | **inkji** (this repository) | first | 3.6 | 96.6 | 34.6 |
 |  | among the first 3 | 0.7 | 41.1 | 21.2 |
+| [Google ML Kit Digital Ink, zh-Hani-CN](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | first | 3.3 | 96.9 | 36.1 |
+|  | among the first 3 | 0.6 | 32.6 | 22.5 |
 | [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | first | 21.7 | 94.2 | 58.7 |
 |  | among the first 3 | 10.2 | 58.4 | 43.1 |
 | [HanziLookupJS, data `mmah`](https://github.com/gugray/HanziLookupJS) | first | 95.8 | 98.7 | 98.7 |
@@ -51,5 +61,6 @@ By the lead of the expected character over the best other one, for engines that 
 
 | Engine | kanji, native writer (250): first | in 5 | kanji, learner (250): first | in 5 | kana, 5 writers (455): first | in 5 | ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Google ML Kit Digital Ink, ja](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | 99.2 | 99.6 | 98.4 | 100.0 | 64.0 | 81.3 | 10 |
 | [LT8 japanese-handwriting-onnx](https://huggingface.co/LT8/japanese-handwriting-onnx) | 99.6 | 99.6 | 100.0 | 100.0 | 90.5 | 99.8 | 14 |
 | [mini-kanji](https://github.com/ynishi2014/mini-kanji) | 99.6 | 100.0 | 99.6 | 100.0 | 93.0 | 97.6 | 3 |

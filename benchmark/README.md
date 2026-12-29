@@ -29,7 +29,7 @@ Google ML Kit runs only on a phone or in the emulator: [mlkit/](mlkit/).
 
 - Every engine gets the same strokes, scaled only as its own instructions ask. What had to be chosen beyond them (the point spacing for HanziLookupJS) was chosen on other writers. Nothing was chosen on the test set, for this project's own model either.
 - Engines that read images get the strokes drawn as black lines on white.
-- Any traditional form of a simplified character counts as right (OpenCC's list), for all engines. In Japanese, characters drawn the same way count as one (ロ and 口).
+- Any traditional form of a simplified character counts as right (OpenCC's list), for all engines. In Japanese, characters drawn the same way count as one (ロ and 口, and small and large kana, which cannot be told apart without a frame). Letters, digits and signs in the answers are left out there, so that く does not lose to `<`.
 - The engines know different numbers of characters. The columns "of 3,755" leave out of each engine's answer everything that is not among the 3,755 characters of the test.
 - Of answers with several characters (`竹本` for one drawing) only the single characters are kept.
 

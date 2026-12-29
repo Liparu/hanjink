@@ -48,3 +48,6 @@ else:
     out.parent.mkdir(parents=True, exist_ok=True)
     with gzip.GzipFile(out, "wb", mtime=0) as f:
         f.write("\n".join([json.dumps({"ms": sorted(took)[len(took) // 2]}), *(json.dumps(r, ensure_ascii=False) for r in rows)]).encode())
+    if name == "all":
+        from run import shrink
+        shrink(key)

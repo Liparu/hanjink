@@ -19,7 +19,6 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import ink  # noqa: E402
 from engines import variants  # noqa: E402
 from tasks import ALIKE, table  # noqa: E402
 
@@ -62,6 +61,23 @@ def answer(name, key, worker, jobs):
         f.write("\n".join([json.dumps({"ms": ms}), *(line for o in out for line in o[1:])]).encode())
     for f in files:
         f.unlink()
+    if name == "all":
+        shrink(key)
+
+
+def whole():
+    """[(drawing, character), ...] of the whole competition set"""
+    chars = json.loads(gzip.decompress((HERE / "samples" / "casia2013.json.gz").read_bytes()))
+    return [(f"{w}/{i}", c) for w, line in chars.items() for i, c in enumerate(line)]
+
+
+def shrink(key):
+    """Of the whole set only the place of the right character is kept (0 to 9, - when it is not among ten): all characters, then the 3,755."""
+    ms, a = load("all", key)
+    same = variants()
+    places = [[place(a[id_, None][column], {c} | same.get(c, set())) for id_, c in whole()] for column in (2, 3)]
+    with gzip.GzipFile(store("all", key), "wb", mtime=0) as f:
+        f.write("\n".join([json.dumps({"ms": ms}), *("".join("-" if p > 9 else str(p) for p in row) for row in places)]).encode())
 
 
 def load(name, key):
@@ -92,12 +108,17 @@ def recognition(name, labels, engines, same):
     """first, in five, in ten: over all characters of an engine, and with the choice limited to the 3,755 of the test"""
     out = [line(["Engine", "first", "in 5", "in 10", "first of 3,755", "in 5", "in 10", "worst / median / best writer", "ms"]), line(["---"] + ["---:"] * 8)]
     for key, (_, title, where) in engines.items():
-        ms, a = load(name, key)
-        if not a:
+        if not store(name, key).exists():
             continue
+        if name == "all":
+            head, *rows = gzip.decompress(store(name, key).read_bytes()).decode().split("\n")
+            ms, places = json.loads(head)["ms"], [[99 if p == "-" else int(p) for p in row] for row in rows]
+        else:
+            ms, a = load(name, key)
+            places = [[place(a[id_, None][column], {c} | same.get(c, set())) for id_, c in labels] for column in (2, 3)]
         cells, writers = [], defaultdict(list)
-        for column in (2, 3):
-            p = np.array([place(a[id_, None][column], {c} | same.get(c, set())) for id_, c in labels])
+        for column, p in zip((2, 3), places):
+            p = np.array(p)
             cells += [percent((p < k).mean()) for k in (1, 5, 10)]
             if column == 3:
                 for (id_, _), x in zip(labels, p):
@@ -143,7 +164,9 @@ def checking(engines, same):
 
 
 def japanese(engines):
-    labels = {s: [(i.id, i.char) for i in ink.SETS[s]()] for s in ("native", "learner", "kana")}
+    labels = defaultdict(list)
+    for s, id_, char in table("japanese"):
+        labels[s].append((id_, char))
     out = [line(["Engine", "kanji, native writer (250): first", "in 5", "kanji, learner (250): first", "in 5", "kana, 5 writers (%d): first" % len(labels["kana"]), "in 5", "ms"]), line(["---"] + ["---:"] * 7)]
     for key, (_, title, where) in engines.items():
         ms, a = load("japanese", key)
@@ -151,7 +174,7 @@ def japanese(engines):
             continue
         cells = []
         for s in labels:
-            p = np.array([place(a[id_, None][2], {c} | ALIKE.get(c, set())) for id_, c in labels[s]])
+            p = np.array([place([x for x in a[id_, None][2] if "\u3041" <= x <= "\u30fc" or x >= "\u3400"], {c} | ALIKE.get(c, set())) for id_, c in labels[s]])
             cells += [percent((p < k).mean()) for k in (1, 5)]
         out.append(line([link(title, where), *cells, f"{ms:.0f}" if ms else "–"]))
     return out if len(out) > 2 else []
@@ -174,7 +197,7 @@ def main():
     out = ["# Results", "", "Made by `python benchmark/run.py`. How it is measured and what the numbers do not say: [README.md](README.md). All numbers but the times are per cent.", "",
            "## Recognizing: 3,600 drawings, 60 writers", "", *recognition("samples", [tuple(r) for r in table("recognize")], CHINESE, same)]
     if any(store("all", k).exists() for k in CHINESE):
-        out += ["", "## Recognizing: the whole competition set, 224,590 drawings, 60 writers", "", *recognition("all", [(i.id, i.char) for i in ink.casia2013()], CHINESE, same)]
+        out += ["", "## Recognizing: the whole competition set, 224,590 drawings, 60 writers", "", *recognition("all", whole(), CHINESE, same)]
     simple, curve, own = checking(CHINESE, same)
     kinds = [r[2] for r in table("check")]
     out += ["", "## Checking a character against the one it should be", "", f"{kinds.count('right'):,} right drawings, {kinds.count('swap'):,} drawings of a look-alike (未 for 末), {kinds.count('missing'):,} right drawings with one stroke taken away.", "",

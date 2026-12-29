@@ -5,7 +5,9 @@ from pathlib import Path
 import ink
 
 SAMPLES = Path(__file__).resolve().parent / "samples"
-ALIKE = {a: set(g) - {a} for g in "へヘ べベ ぺペ ロ口 ニ二 カ力 エ工 タ夕 ハ八 ー一 リり".split() for a in g}  # Japanese: one drawing, several characters
+# Japanese: one drawing, several characters; without a frame around it nobody can tell a small kana from a large one either
+ALIKE = {a: set(g) - {a} for g in ("へヘ べベ ぺペ ロ口 ニ二 カヵ力 エェ工 タ夕 ハ八 ー一 リり あぁ いぃ うぅ えぇ おぉ つっ やゃ ゆゅ よょ わゎ "
+                                   "アァ イィ ウゥ オォ ツッ ヤャ ユュ ヨョ ワヮ ケヶ").split() for a in g}
 
 
 def table(name):
