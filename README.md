@@ -19,7 +19,7 @@ Copy `js/`, `models/`, `demo/ort/` (ONNX Runtime Web) and `demo/pad.js` to your 
 <!doctype html>
 <meta charset="utf-8">
 <canvas id="pad" style="width: 300px; height: 300px; touch-action: none; border: 1px solid"></canvas>
-<button id="clear">Clear</button>
+<button id="clear" style="touch-action: manipulation">Clear</button>
 <p id="found"></p>
 <p id="verdict"></p>
 <script src="ort/ort.wasm.min.js"></script>

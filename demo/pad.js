@@ -6,6 +6,8 @@ export class Pad {
     this.strokes = [];
     this.pointer = null; // 'touch', 'pen' or 'mouse' of the last stroke
     this.active = null;
+    // without this Chrome on Android loses quick taps on the buttons after a stroke; the buttons need touch-action: manipulation for the same reason
+    canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
     canvas.addEventListener('pointerdown', e => {
       if (this.active !== null || e.button > 0) return;
       e.preventDefault();
