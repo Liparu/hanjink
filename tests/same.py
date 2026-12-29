@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
-from inkji import Recognizer  # noqa: E402
+from hanjink import Recognizer  # noqa: E402
 
 reader = Recognizer("zh", ROOT / "models")
 drawings = [d for d in map(json.loads, open(sys.argv[1], encoding="utf-8")) if d["char"] in reader.index]

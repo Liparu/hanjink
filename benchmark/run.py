@@ -3,7 +3,7 @@
 Without options it takes the stored answers (answers/) and prints the tables, so everybody can recount them.
 
     python benchmark/fetch.py                       # test sets and the other engines, into benchmark/data
-    python benchmark/run.py --fresh inkji ppocr     # let these engines answer again; --fresh alone means all
+    python benchmark/run.py --fresh hanjink ppocr   # let these engines answer again; --fresh alone means all
     python benchmark/run.py --fresh --set all       # all 224,590 drawings of the competition set
 """
 import argparse
@@ -24,7 +24,7 @@ from tasks import ALIKE, table  # noqa: E402
 
 # key: worker, title, where it comes from
 CHINESE = {
-    "inkji": ("inkji:Engine", "**inkji** (this repository)", ""),
+    "hanjink": ("hanjink:Engine", "**hanjink** (this repository)", ""),
     "mlkit": (None, "Google ML Kit Digital Ink, zh-Hani-CN", "https://developers.google.com/ml-kit/vision/digital-ink-recognition"),
     "ppocr": ("ppocr:Engine", "PP-OCRv6 medium", "https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx"),
     "hanzilookup-mmah": ("hanzilookup:Engine", "HanziLookupJS, data `mmah`", "https://github.com/gugray/HanziLookupJS"),
@@ -32,7 +32,7 @@ CHINESE = {
     "cnn_chinese_hw": ("mcyph:Engine", "cnn_chinese_hw", "https://github.com/mcyph/cnn_chinese_hw"),
 }
 JAPANESE = {
-    "inkji-ja": ("inkji:Japanese", "**inkji** (this repository)", ""),
+    "hanjink-ja": ("hanjink:Japanese", "**hanjink** (this repository)", ""),
     "mlkit-ja": (None, "Google ML Kit Digital Ink, ja", CHINESE["mlkit"][2]),
     "lt8": ("lt8:Engine", "LT8 japanese-handwriting-onnx", "https://huggingface.co/LT8/japanese-handwriting-onnx"),
     "mini-kanji": ("minikanji:Engine", "mini-kanji", "https://github.com/ynishi2014/mini-kanji"),
@@ -130,15 +130,15 @@ def recognition(name, labels, engines, same):
 
 def lead(labels):
     """how far two engines are apart in the first place on the whole set, and how much that depends on who happened to write"""
-    if not all(store("all", k).exists() for k in ("inkji", "mlkit")):
+    if not all(store("all", k).exists() for k in ("hanjink", "mlkit")):
         return []
-    a, b = (np.array([c == "0" for c in gzip.decompress(store("all", k).read_bytes()).decode().split("\n")[1]]) for k in ("inkji", "mlkit"))
+    a, b = (np.array([c == "0" for c in gzip.decompress(store("all", k).read_bytes()).decode().split("\n")[1]]) for k in ("hanjink", "mlkit"))
     writer = np.unique([i.split("/")[0] for i, _ in labels], return_inverse=True)[1]
     gain, many = np.bincount(writer, a * 1.0 - b), np.bincount(writer)
     pick = np.random.default_rng(1).integers(0, len(many), (10000, len(many)))
     low, high = np.percentile(100 * gain[pick].sum(1) / many[pick].sum(1), (2.5, 97.5))
-    return ["", f"First place, inkji minus Google ML Kit: {100 * gain.sum() / many.sum():+.2f} points; 95 % range over the writers {low:+.2f} to {high:+.2f}; "
-                f"inkji ahead with {(gain > 0).sum()} writers, Google with {(gain < 0).sum()}."]
+    return ["", f"First place, hanjink minus Google ML Kit: {100 * gain.sum() / many.sum():+.2f} points; 95 % range over the writers {low:+.2f} to {high:+.2f}; "
+                f"hanjink ahead with {(gain > 0).sum()} writers, Google with {(gain < 0).sum()}."]
 
 
 def checking(engines, same):
@@ -202,7 +202,7 @@ def main():
     if a.fresh is not None:
         every = {k: v[0] for k, v in {**CHINESE, **JAPANESE}.items() if v[0]}  # Google's answers come from a phone: mlkit/README.md
         for key in a.fresh or every:
-            if key == "inkji-ja" and not (HERE.parent / "models" / "ja.onnx").exists():
+            if key == "hanjink-ja" and not (HERE.parent / "models" / "ja.onnx").exists():
                 continue
             answer("japanese" if key in JAPANESE else a.set, key, every[key], a.jobs)
             print("answered:", key, file=sys.stderr, flush=True)

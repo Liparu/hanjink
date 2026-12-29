@@ -1,6 +1,6 @@
 // Handwritten Chinese and Japanese characters, read from pen strokes. In the browser and in Node.
 //
-//   import { load } from './js/inkji.js';
+//   import { load } from './js/hanjink.js';
 //   const zh = await load('zh', { models: './models/' });
 //   await zh.recognize(strokes);          // [{ char: '千', probability: 0.98 }, ...]
 //   await zh.check(strokes, '王');        // { ok: false, reason: 'other', looksLike: '千', ... }

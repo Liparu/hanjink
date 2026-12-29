@@ -1,8 +1,8 @@
 """Handwritten Chinese and Japanese characters, read from pen strokes.
 
-    import inkji
-    inkji.recognize(strokes, "zh")        # [("千", 0.98), ("干", 0.01), ...]
-    inkji.check(strokes, "干", "zh")      # {"ok": False, "reason": "other", "looks_like": "千", ...}
+    import hanjink
+    hanjink.recognize(strokes, "zh")        # [("千", 0.98), ("干", 0.01), ...]
+    hanjink.check(strokes, "干", "zh")      # {"ok": False, "reason": "other", "looks_like": "千", ...}
 
 strokes: a list of strokes, each a list of points (x, y). y grows downwards; any unit, size and position will do.
 The order and the direction of the strokes play no part.
@@ -25,10 +25,10 @@ _NEAR = 0.2 / 57  # points closer than this share of the drawing's longer side a
 
 def _models():
     here = Path(__file__).resolve().parent
-    for folder in (os.environ.get("INKJI_MODELS"), here / "models", here.parents[1] / "models"):
+    for folder in (os.environ.get("HANJINK_MODELS"), here / "models", here.parents[1] / "models"):
         if folder and Path(folder).is_dir():
             return Path(folder)
-    raise FileNotFoundError("no models folder; pass Recognizer(script, folder=...) or set INKJI_MODELS")
+    raise FileNotFoundError("no models folder; pass Recognizer(script, folder=...) or set HANJINK_MODELS")
 
 
 def pack(strokes):
@@ -128,9 +128,9 @@ def check(strokes, expected, script="zh", strictness=2):
 
 
 def main():
-    """inkji zh strokes.json [expected character]"""
+    """hanjink zh strokes.json [expected character]"""
     if len(sys.argv) not in (3, 4):
-        sys.exit("usage: inkji SCRIPT STROKES.json [EXPECTED CHARACTER]")
+        sys.exit("usage: hanjink SCRIPT STROKES.json [EXPECTED CHARACTER]")
     script, file, *expected = sys.argv[1:]
     strokes = json.loads(Path(file).read_text(encoding="utf-8"))
     print(json.dumps(check(strokes, expected[0], script) if expected else recognize(strokes, script), ensure_ascii=False))

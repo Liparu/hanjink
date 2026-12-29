@@ -1,9 +1,9 @@
 {
-  "name": "inkji",
+  "name": "hanjink-js",
   "version": "0.1.0",
   "description": "Handwritten Chinese and Japanese characters: recognize them, or check one against the character it should be. Runs offline in the browser and in Node.",
   "type": "module",
-  "exports": { ".": "./js/inkji.js", "./models/*": "./models/*" },
+  "exports": { ".": "./js/hanjink.js", "./models/*": "./models/*" },
   "files": ["js", "models"],
   "dependencies": { "onnxruntime-web": "^1.22.0" },
   "keywords": ["handwriting", "chinese", "japanese", "hanzi", "kanji", "kana", "stroke", "recognition", "onnx"],

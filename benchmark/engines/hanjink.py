@@ -6,11 +6,11 @@ import numpy as np
 from . import HERE, Dense
 
 sys.path.insert(0, str(HERE.parent / "python"))
-from inkji import Recognizer, pack  # noqa: E402
+from hanjink import Recognizer, pack  # noqa: E402
 
 
 class Engine(Dense):
-    title, where = "inkji", "this repository"
+    title, where = "hanjink", "this repository"
 
     def __init__(self, script="zh"):
         self.script, self.own = script, Recognizer(script)
@@ -29,7 +29,7 @@ class Engine(Dense):
 
 
 class Japanese(Engine):
-    title = "inkji ja"
+    title = "hanjink ja"
 
     def __init__(self):
         super().__init__("ja")

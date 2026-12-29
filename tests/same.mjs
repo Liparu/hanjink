@@ -1,6 +1,6 @@
 // The JavaScript half of same.py: drawings in, answers out.
 import { createInterface } from 'node:readline';
-import { load } from '../js/inkji.js';
+import { load } from '../js/hanjink.js';
 const reader = await load('zh');
 for await (const line of createInterface({ input: process.stdin })) {
   const d = JSON.parse(line), group = async strokes => { const out = []; for (const c of d.against) out.push(await reader.check(strokes, c)); return out; };

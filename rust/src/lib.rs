@@ -1,7 +1,7 @@
 //! Handwritten Chinese and Japanese characters, read from pen strokes.
 //!
 //! ```no_run
-//! let zh = inkji::Recognizer::load("models", "zh")?;
+//! let zh = hanjink::Recognizer::load("models", "zh")?;
 //! let strokes = [
 //!     vec![[82.0, 18.0], [60.0, 30.0], [34.0, 38.0]],
 //!     vec![[18.0, 52.0], [50.0, 50.0], [88.0, 47.0]],
@@ -9,7 +9,7 @@
 //! ];
 //! let found = zh.recognize(&strokes, 10, None)?; // [('千', 0.75), ('干', 0.14), ...]
 //! let verdict = zh.check(&strokes, '千', 2)?;    // verdict.ok == Some(true)
-//! # Ok::<(), inkji::Error>(())
+//! # Ok::<(), hanjink::Error>(())
 //! ```
 //!
 //! A stroke is a list of points `[x, y]`, y growing downwards; any unit, size and position will do. The order and the

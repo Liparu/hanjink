@@ -1,4 +1,4 @@
-# inkji
+# hanjink
 
 [English](README.md) · [中文](README.zh.md)
 
@@ -9,11 +9,13 @@
 
 いま読めるのは中国語の簡体字 7,220 字です。**日本語と繁体字は学習中で、まだ入っていません。**
 
+名前は hanzi（漢字の中国語読み）+ kanji（漢字）+ ink（インク）から来ています。
+
 ```html
 <meta charset="utf-8">
 <script src="ort/ort.wasm.min.js"></script>
 <script type="module">
-  import { load } from './js/inkji.js';
+  import { load } from './js/hanjink.js';
   const zh = await load('zh', { models: './models/' });
   await zh.recognize(strokes);      // [{ char: '千', probability: 0.75 }, ...]
   await zh.check(strokes, '千');     // { ok: true, reason: null, looksLike: null, ... }
@@ -21,9 +23,9 @@
 ```
 
 ```python
-import inkji
-inkji.recognize(strokes, "zh")
-inkji.check(strokes, "千", "zh")
+import hanjink
+hanjink.recognize(strokes, "zh")
+hanjink.check(strokes, "千", "zh")
 ```
 
 `js/`、`models/`、`demo/ort/` をサイトにコピーして使います。`strokes` は画の配列で、一画は点 `[x, y]` の配列です。y は下向きで、大きさと位置は自由です。

@@ -1,4 +1,4 @@
-# inkji
+# hanjink
 
 [English](README.md) · [日本語](README.ja.md)
 
@@ -9,11 +9,13 @@
 
 目前认识 7,220 个简体字，繁体字和日文正在训练中。
 
+名称来自 hanzi（汉字）+ kanji（日文汉字）+ ink（墨水）。
+
 ```html
 <meta charset="utf-8">
 <script src="ort/ort.wasm.min.js"></script>
 <script type="module">
-  import { load } from './js/inkji.js';
+  import { load } from './js/hanjink.js';
   const zh = await load('zh', { models: './models/' });
   await zh.recognize(strokes);      // [{ char: '千', probability: 0.75 }, ...]
   await zh.check(strokes, '千');     // { ok: true, reason: null, looksLike: null, ... }
@@ -21,9 +23,9 @@
 ```
 
 ```python
-import inkji
-inkji.recognize(strokes, "zh")
-inkji.check(strokes, "千", "zh")
+import hanjink
+hanjink.recognize(strokes, "zh")
+hanjink.check(strokes, "千", "zh")
 ```
 
 把 `js/`、`models/` 和 `demo/ort/` 复制到网站即可。`strokes` 是笔画的列表，每一笔是点 `[x, y]` 的列表，y 向下增大，大小和位置不限。

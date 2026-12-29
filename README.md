@@ -1,4 +1,4 @@
-# inkji
+# hanjink
 
 [中文](README.zh.md) · [日本語](README.ja.md)
 
@@ -10,6 +10,8 @@ Reads one handwritten Chinese character from its pen strokes, and checks whether
 - **Check:** strokes and the expected character in, a verdict out: it passes, *looks like 千*, or *something is missing*. Where two characters are written nearly alike, both may pass, and the verdict names the more probable one. The whole drawing is judged at once, so the order, the number and the direction of the strokes play no part. (To teach stroke order, use [Hanzi Writer](https://hanziwriter.org), which checks stroke by stroke.)
 
 It knows 7,220 simplified characters. Traditional and Japanese are in training.
+
+The name is hanzi + kanji + ink.
 
 ## In a web page
 
@@ -24,7 +26,7 @@ Copy `js/`, `models/`, `demo/ort/` (ONNX Runtime Web) and `demo/pad.js` to your 
 <p id="verdict"></p>
 <script src="ort/ort.wasm.min.js"></script>
 <script type="module">
-  import { load } from './js/inkji.js';
+  import { load } from './js/hanjink.js';
   import { Pad } from './pad.js';
   const zh = await load('zh', { models: './models/' });
 
@@ -44,7 +46,7 @@ This is a whole page: write 千 in the square. `demo/pad.js` collects the stroke
 
 `npm install --install-links path/to/this/folder` brings ONNX Runtime along.
 
-- **In Node:** `import { load } from 'inkji'; const zh = await load('zh');`
+- **In Node:** `import { load } from 'hanjink-js'; const zh = await load('zh');`
 - **With a bundler** such as Vite: copy `models/` to the folder that is served as it is (`public/models/`) and call `await load('zh', { models: '/models/' })`.
 
 ## In Python
@@ -54,23 +56,23 @@ pip install .
 ```
 
 ```python
-import inkji
+import hanjink
 
 strokes = [[(82, 18), (60, 30), (34, 38)], [(18, 52), (50, 50), (88, 47)], [(52, 34), (52, 60), (51, 92)]]
-inkji.recognize(strokes, "zh")      # [('千', 0.75), ('干', 0.14), ...]
-inkji.check(strokes, "千", "zh")    # {'ok': True, 'reason': None, 'looks_like': None, ...}
+hanjink.recognize(strokes, "zh")      # [('千', 0.75), ('干', 0.14), ...]
+hanjink.check(strokes, "千", "zh")    # {'ok': True, 'reason': None, 'looks_like': None, ...}
 ```
 
 ## In Rust
 
 ```toml
 [dependencies]
-inkji = { path = "path/to/this/folder/rust" }
+hanjink = { path = "path/to/this/folder/rust" }
 ```
 
 ```rust
-fn main() -> Result<(), inkji::Error> {
-    let zh = inkji::Recognizer::load("path/to/this/folder/models", "zh")?;
+fn main() -> Result<(), hanjink::Error> {
+    let zh = hanjink::Recognizer::load("path/to/this/folder/models", "zh")?;
     let strokes = [
         vec![[82.0, 18.0], [60.0, 30.0], [34.0, 38.0]],
         vec![[18.0, 52.0], [50.0, 50.0], [88.0, 47.0]],
@@ -100,9 +102,9 @@ It is pure Rust and also compiles for Android, Windows and WebAssembly. `Recogni
 
 | | JavaScript | Python | Rust |
 |---|---|---|---|
-| Choose only from these characters | `zh.recognize(strokes, { only: '千干王' })` | `inkji.recognize(strokes, "zh", only="千干王")` | `zh.recognize(&strokes, 10, Some("千干王"))` |
-| How many to list (10) | `zh.recognize(strokes, { count: 5 })` | `inkji.recognize(strokes, "zh", count=5)` | `zh.recognize(&strokes, 5, None)` |
-| How many of a hundred right drawings may be questioned: 1, 2 (default) or 5; the higher, the more mistakes are noticed | `zh.check(strokes, '千', { strictness: 5 })` | `inkji.check(strokes, "千", "zh", strictness=5)` | `zh.check(&strokes, '千', 5)` |
+| Choose only from these characters | `zh.recognize(strokes, { only: '千干王' })` | `hanjink.recognize(strokes, "zh", only="千干王")` | `zh.recognize(&strokes, 10, Some("千干王"))` |
+| How many to list (10) | `zh.recognize(strokes, { count: 5 })` | `hanjink.recognize(strokes, "zh", count=5)` | `zh.recognize(&strokes, 5, None)` |
+| How many of a hundred right drawings may be questioned: 1, 2 (default) or 5; the higher, the more mistakes are noticed | `zh.check(strokes, '千', { strictness: 5 })` | `hanjink.check(strokes, "千", "zh", strictness=5)` | `zh.check(&strokes, '千', 5)` |
 
 An empty drawing gives an empty list.
 
@@ -112,11 +114,11 @@ An empty drawing gives an empty list.
 
 | | right one first | among the first ten | a look-alike noticed | a missing stroke noticed | right drawings questioned by mistake |
 |---|---:|---:|---:|---:|---:|
-| **inkji**, `check` with `strictness` 5 | 96.6 | 99.8 | 94.2 | 84.3 | 3.6 |
+| **hanjink**, `check` with `strictness` 5 | 96.6 | 99.8 | 94.2 | 84.3 | 3.6 |
 | [Google ML Kit Digital Ink](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | 96.8 | 99.8 | 96.9 | 36.1 | 3.3 |
 | [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 77.8 | 95.5 | 94.2 | 58.7 | 21.7 |
 
-Google's recognizer finds the right character slightly more often, by 0.2 points. It runs only inside Android and iOS apps. Google's and PaddlePaddle's programs only recognize; in the last three columns they question a drawing whenever the expected character is not their first guess. With the default `strictness` 2, inkji questions 1.5 % of right drawings and notices 87.7 % of the look-alikes and 73.2 % of the missing strokes.
+Google's recognizer finds the right character slightly more often, by 0.2 points. It runs only inside Android and iOS apps. Google's and PaddlePaddle's programs only recognize; in the last three columns they question a drawing whenever the expected character is not their first guess. With the default `strictness` 2, hanjink questions 1.5 % of right drawings and notices 87.7 % of the look-alikes and 73.2 % of the missing strokes.
 
 How it was measured, the other engines and what these numbers do not say: [benchmark/](benchmark/README.md). After one small download you can recount every table with one command.
 

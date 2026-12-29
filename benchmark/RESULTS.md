@@ -6,7 +6,7 @@ Made by `python benchmark/run.py`. How it is measured and what the numbers do no
 
 | Engine | first | in 5 | in 10 | first of 3,755 | in 5 | in 10 | worst / median / best writer | ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **inkji** (this repository) | 96.5 | 99.4 | 99.8 | 97.0 | 99.6 | 99.8 | 73.3 / 98.3 / 100.0 | 12 |
+| **hanjink** (this repository) | 96.5 | 99.4 | 99.8 | 97.0 | 99.6 | 99.8 | 73.3 / 98.3 / 100.0 | 12 |
 | [Google ML Kit Digital Ink, zh-Hani-CN](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | 97.1 | 99.5 | 99.7 | 97.3 | 99.5 | 99.7 | 78.3 / 98.3 / 100.0 | 12 |
 | [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 78.1 | 92.3 | 95.4 | 79.2 | 93.7 | 96.1 | 28.3 / 81.7 / 96.7 | 73 |
 | [HanziLookupJS, data `mmah`](https://github.com/gugray/HanziLookupJS) | 3.7 | 6.8 | 8.2 | 4.8 | 8.2 | 9.6 | 0.0 / 1.7 / 28.3 | 2 |
@@ -17,14 +17,14 @@ Made by `python benchmark/run.py`. How it is measured and what the numbers do no
 
 | Engine | first | in 5 | in 10 | first of 3,755 | in 5 | in 10 | worst / median / best writer | ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **inkji** (this repository) | 96.6 | 99.6 | 99.8 | 97.1 | 99.6 | 99.8 | 80.6 / 98.1 / 99.6 | 12 |
+| **hanjink** (this repository) | 96.6 | 99.6 | 99.8 | 97.1 | 99.6 | 99.8 | 80.6 / 98.1 / 99.6 | 12 |
 | [Google ML Kit Digital Ink, zh-Hani-CN](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | 96.8 | 99.6 | 99.8 | 97.1 | 99.7 | 99.8 | 78.6 / 97.9 / 99.5 | 13 |
 | [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 77.8 | 92.9 | 95.5 | 79.1 | 94.0 | 96.4 | 40.8 / 82.1 / 92.8 | 91 |
 | [HanziLookupJS, data `mmah`](https://github.com/gugray/HanziLookupJS) | 4.0 | 7.3 | 8.9 | 5.0 | 8.8 | 10.5 | 0.0 / 2.2 / 32.4 | 3 |
 | [HanziLookupJS, data `orig`](https://github.com/gugray/HanziLookupJS) | 1.7 | 3.6 | 4.7 | 2.1 | 4.4 | 5.8 | 0.0 / 0.8 / 14.0 | 2 |
 | [cnn_chinese_hw](https://github.com/mcyph/cnn_chinese_hw) | 7.1 | 13.1 | 16.0 | 9.7 | 17.5 | 21.4 | 0.2 / 6.1 / 46.3 | 26 |
 
-First place, inkji minus Google ML Kit: -0.21 points; 95 % range over the writers -0.35 to -0.08; inkji ahead with 22 writers, Google with 36.
+First place, hanjink minus Google ML Kit: -0.21 points; 95 % range over the writers -0.35 to -0.08; hanjink ahead with 22 writers, Google with 36.
 
 ## Checking a character against the one it should be
 
@@ -34,7 +34,7 @@ By the ranked list alone, for every engine the same way:
 
 | Engine | questioned when the expected one is not | right, questioned | swaps caught | missing stroke caught |
 | --- | --- | ---: | ---: | ---: |
-| **inkji** (this repository) | first | 3.6 | 96.6 | 34.6 |
+| **hanjink** (this repository) | first | 3.6 | 96.6 | 34.6 |
 |  | among the first 3 | 0.7 | 41.1 | 21.2 |
 | [Google ML Kit Digital Ink, zh-Hani-CN](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | first | 3.3 | 96.9 | 36.1 |
 |  | among the first 3 | 0.6 | 32.6 | 22.5 |
@@ -51,7 +51,7 @@ By the lead of the expected character over the best other one, for engines that 
 
 | Engine | swaps caught at 1 % | at 2 % | at 5 % | missing stroke caught at 1 % | at 2 % | at 5 % |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **inkji** (this repository) | 83.8 | 93.0 | 96.8 | 14.3 | 25.1 | 41.8 |
+| **hanjink** (this repository) | 83.8 | 93.0 | 96.8 | 14.3 | 25.1 | 41.8 |
 | [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 38.7 | 48.7 | 67.5 | 3.8 | 6.6 | 15.1 |
 | [cnn_chinese_hw](https://github.com/mcyph/cnn_chinese_hw) | 1.0 | 2.0 | 5.4 | 0.0 | 0.0 | 0.2 |
 

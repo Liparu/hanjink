@@ -1,5 +1,5 @@
 [package]
-name = "inkji"
+name = "hanjink"
 version = "0.1.0"
 edition = "2021"
 description = "Handwritten Chinese and Japanese characters: recognize them, or check one against the character it should be. Pure Rust, offline."

@@ -1,5 +1,5 @@
 //! cargo run --release --example read -- MODELS SCRIPT STROKES.json [EXPECTED CHARACTER]
-use inkji::{Error, Recognizer};
+use hanjink::{Error, Recognizer};
 
 fn main() -> Result<(), Error> {
     let a: Vec<String> = std::env::args().collect();

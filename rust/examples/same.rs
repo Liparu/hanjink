@@ -1,7 +1,7 @@
 //! The Rust part of tests/same.py: drawings in, answers out, one JSON per line.
 use std::io::BufRead;
 
-use inkji::{Error, Recognizer};
+use hanjink::{Error, Recognizer};
 use serde_json::{json, Value};
 
 fn main() -> Result<(), Error> {
