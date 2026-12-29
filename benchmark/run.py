@@ -128,6 +128,19 @@ def recognition(name, labels, engines, same):
     return out
 
 
+def lead(labels):
+    """how far two engines are apart in the first place on the whole set, and how much that depends on who happened to write"""
+    if not all(store("all", k).exists() for k in ("inkji", "mlkit")):
+        return []
+    a, b = (np.array([c == "0" for c in gzip.decompress(store("all", k).read_bytes()).decode().split("\n")[1]]) for k in ("inkji", "mlkit"))
+    writer = np.unique([i.split("/")[0] for i, _ in labels], return_inverse=True)[1]
+    gain, many = np.bincount(writer, a * 1.0 - b), np.bincount(writer)
+    pick = np.random.default_rng(1).integers(0, len(many), (10000, len(many)))
+    low, high = np.percentile(100 * gain[pick].sum(1) / many[pick].sum(1), (2.5, 97.5))
+    return ["", f"First place, inkji minus Google ML Kit: {100 * gain.sum() / many.sum():+.2f} points; 95 % range over the writers {low:+.2f} to {high:+.2f}; "
+                f"inkji ahead with {(gain > 0).sum()} writers, Google with {(gain < 0).sum()}."]
+
+
 def checking(engines, same):
     """a character against the one it should be"""
     rows = table("check")
@@ -197,7 +210,7 @@ def main():
     out = ["# Results", "", "Made by `python benchmark/run.py`. How it is measured and what the numbers do not say: [README.md](README.md). All numbers but the times are per cent.", "",
            "## Recognizing: 3,600 drawings, 60 writers", "", *recognition("samples", [tuple(r) for r in table("recognize")], CHINESE, same)]
     if any(store("all", k).exists() for k in CHINESE):
-        out += ["", "## Recognizing: the whole competition set, 224,590 drawings, 60 writers", "", *recognition("all", whole(), CHINESE, same)]
+        out += ["", "## Recognizing: the whole competition set, 224,590 drawings, 60 writers", "", *recognition("all", whole(), CHINESE, same), *lead(whole())]
     simple, curve, own = checking(CHINESE, same)
     kinds = [r[2] for r in table("check")]
     out += ["", "## Checking a character against the one it should be", "", f"{kinds.count('right'):,} right drawings, {kinds.count('swap'):,} drawings of a look-alike (未 for 末), {kinds.count('missing'):,} right drawings with one stroke taken away.", "",
