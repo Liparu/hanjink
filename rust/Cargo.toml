@@ -1,0 +1,13 @@
+[package]
+name = "inkji"
+version = "0.1.0"
+edition = "2021"
+description = "Handwritten Chinese and Japanese characters: recognize them, or check one against the character it should be. Pure Rust, offline."
+license = "MIT"
+keywords = ["handwriting", "chinese", "japanese", "hanzi", "recognition"]
+
+[dependencies]
+rten = { version = "0.28", default-features = false, features = ["onnx_format"] }
+rten-tensor = "0.28"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -1,4 +1,4 @@
-"""Do the Python and the JavaScript library give the same answers?  python tests/same.py drawings.jsonl [how many]
+"""Do the libraries give the same answers?  python tests/same.py drawings.jsonl [how many] [js|rust ...]
 
 drawings.jsonl: one {"char": "千", "strokes": [...]} per line, as demo/collect.html saves it or benchmark/ink.py prints it."""
 import json
@@ -17,19 +17,23 @@ random.seed(1)
 drawings = random.sample(drawings, min(int(sys.argv[2]) if len(sys.argv) > 2 else 200, len(drawings)))
 for d in drawings:  # against its own character, against another one, and with a stroke missing
     d["against"] = [d["char"], reader.recognize(d["strokes"], 2)[1][0]]
-answers = subprocess.run(["node", str(ROOT / "tests" / "same.mjs")], input="\n".join(json.dumps(d) for d in drawings), capture_output=True, text=True, encoding="utf-8", check=True).stdout.splitlines()
-assert len(answers) == len(drawings)
-same = checks = 0
-largest = 0.0
-for d, a in zip(drawings, map(json.loads, answers)):
-    mine = reader.recognize(d["strokes"])
-    same += [c for c, _ in mine] == [x["char"] for x in a["found"]]
-    largest = max([largest, *(abs(p - x["probability"]) for (_, p), x in zip(mine, a["found"]))])
-    for strokes, group in ((d["strokes"], "whole"), (d["strokes"][1:], "less")):
-        for char, x in zip(d["against"], a[group]):
-            m = reader.check(strokes, char)
+others = {"js": ["node", str(ROOT / "tests" / "same.mjs")], "rust": ["cargo", "run", "--release", "-q", "--manifest-path", str(ROOT / "rust" / "Cargo.toml"), "--example", "same"]}
+lines = "\n".join(json.dumps(d) for d in drawings)
+running = {k: subprocess.Popen(others[k], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8") for k in sys.argv[3:] or others}
+mine = [(reader.recognize(d["strokes"]), [[reader.check(s, c) for c in d["against"]] for s in (d["strokes"], d["strokes"][1:])]) for d in drawings]
+bad = 0
+for name, process in running.items():
+    answers = process.communicate(lines)[0].splitlines()
+    assert len(answers) == len(drawings), name
+    same = checks = 0
+    largest = 0.0
+    for (found, verdicts), a in zip(mine, map(json.loads, answers)):
+        same += [c for c, _ in found] == [x["char"] for x in a["found"]]
+        largest = max([largest, *(abs(p - x["probability"]) for (_, p), x in zip(found, a["found"]))])
+        for m, x in zip(verdicts[0] + verdicts[1], a["whole"] + a["less"]):
             checks += (m["ok"], m["reason"], m["looks_like"]) == (x["ok"], x["reason"], x["looksLike"])
             if m["margin"] is not None:
                 largest = max(largest, abs(m["margin"] - x["margin"]), abs(m["complete"] - x["complete"]))
-print(f"{len(drawings)} drawings: the same ten characters in {same}, the same verdict in {checks} of {4 * len(drawings)} checks, largest difference of a number {largest:.1g}")
-sys.exit(same < len(drawings) or checks < 4 * len(drawings))
+    print(f"{name} against python, {len(drawings)} drawings: the same ten characters in {same}, the same verdict in {checks} of {4 * len(drawings)} checks, largest difference of a number {largest:.1g}")
+    bad += same < len(drawings) or checks < 4 * len(drawings)
+sys.exit(bad > 0)

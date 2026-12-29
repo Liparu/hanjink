@@ -2,7 +2,7 @@
 
 [中文](README.zh.md) · [日本語](README.ja.md)
 
-Reads one handwritten Chinese character from its pen strokes, and checks whether a drawing really is the character it should be. It runs in the browser, in Node and in Python, without a server: a 19 MB model and a small library on top of ONNX Runtime (in a web page another 15 MB, 4 MB compressed).
+Reads one handwritten Chinese character from its pen strokes, and checks whether a drawing really is the character it should be. It runs in the browser, in Node, in Python and in Rust, without a server: a 19 MB model and a small library on top of ONNX Runtime (in a web page another 15 MB, 4 MB compressed; the Rust one needs no runtime).
 
 ![A handwritten 千 with the list of what it may be, checked against 干](docs/demo.png)
 
@@ -54,23 +54,43 @@ inkji.recognize(strokes, "zh")      # [('千', 0.75), ('干', 0.14), ...]
 inkji.check(strokes, "千", "zh")    # {'ok': True, 'reason': None, 'looks_like': None, ...}
 ```
 
+## In Rust
+
+```toml
+[dependencies]
+inkji = { path = "path/to/this/folder/rust" }
+```
+
+```rust
+let zh = inkji::Recognizer::load("path/to/this/folder/models", "zh")?;
+let strokes = [
+    vec![[82.0, 18.0], [60.0, 30.0], [34.0, 38.0]],
+    vec![[18.0, 52.0], [50.0, 50.0], [88.0, 47.0]],
+    vec![[52.0, 34.0], [52.0, 60.0], [51.0, 92.0]],
+];
+let found = zh.recognize(&strokes, 10, None)?;   // [('千', 0.75), ('干', 0.14), ...]
+let verdict = zh.check(&strokes, '千', 2)?;      // verdict.ok == Some(true)
+```
+
+It is pure Rust and also compiles for Android, Windows and WebAssembly. `Recognizer::from_bytes` takes a model built into your program.
+
 ## What `check` answers
 
 | `ok` | `reason` | meaning |
 |---|---|---|
-| `true` | – | It passes. If `looksLike` (Python: `looks_like`) names a character, that one is more probable: the drawing can be read either way. |
+| `true` | – | It passes. If `looksLike` (Python, Rust: `looks_like`) names a character, that one is more probable: the drawing can be read either way. |
 | `false` | `other` | It looks like the character in `looksLike`. |
 | `false` | `incomplete` | Something is missing or out of place. |
 | `false` | `empty` | Nothing is written. |
-| `null` (Python: `None`) | `unknown` | The model does not know the expected character, or it is not a single character. |
+| `null` (Python, Rust: `None`) | `unknown` | The model does not know the expected character, or it is not a single character. |
 
 ## Options
 
-| | JavaScript | Python |
-|---|---|---|
-| Choose only from these characters | `zh.recognize(strokes, { only: '千干王' })` | `inkji.recognize(strokes, "zh", only="千干王")` |
-| How many to list (10) | `zh.recognize(strokes, { count: 5 })` | `inkji.recognize(strokes, "zh", count=5)` |
-| How many of a hundred right drawings may be questioned: 1, 2 (default) or 5; the higher, the more mistakes are noticed | `zh.check(strokes, '千', { strictness: 5 })` | `inkji.check(strokes, "千", "zh", strictness=5)` |
+| | JavaScript | Python | Rust |
+|---|---|---|---|
+| Choose only from these characters | `zh.recognize(strokes, { only: '千干王' })` | `inkji.recognize(strokes, "zh", only="千干王")` | `zh.recognize(&strokes, 10, Some("千干王"))` |
+| How many to list (10) | `zh.recognize(strokes, { count: 5 })` | `inkji.recognize(strokes, "zh", count=5)` | `zh.recognize(&strokes, 5, None)` |
+| How many of a hundred right drawings may be questioned: 1, 2 (default) or 5; the higher, the more mistakes are noticed | `zh.check(strokes, '千', { strictness: 5 })` | `inkji.check(strokes, "千", "zh", strictness=5)` | `zh.check(&strokes, '千', 5)` |
 
 An empty drawing gives an empty list.
 
@@ -96,7 +116,13 @@ How it was measured, the other engines and what these numbers do not say: [bench
 python -m http.server
 ```
 
-Open <http://localhost:8000/demo/>. What you write stays in the page. <http://localhost:8000/demo/collect.html> collects handwriting into a file on your computer; drawings by finger or mouse are what this project lacks most.
+Open <http://localhost:8000/demo/>. What you write stays in the page.
+
+### Collecting handwriting
+
+Drawings by finger or mouse are what this project lacks most. <http://localhost:8000/demo/collect.html> asks a person for a hundred characters, a third of them from memory, and gives them a file to send back; it sends nothing itself. Put the same folder on any web server and send people the address. `?script=ja&chars=永国愛` asks for other characters, drawn as in Japan (`zh`, the default, or `zh-tw`); the page speaks English, Chinese, Japanese and Czech by the browser's language, or by `?lang=ja`.
+
+The file has one drawing a line: `char`, `strokes` as `[x, y, milliseconds]` in a square of 1000 × 1000, `pointer` (`touch`, `pen` or `mouse`), `memory` (written with the character hidden) and `peeks` (how many times it was shown first), `width` of the square on the screen, a random `writer` that is no name, and `publish`: whether the person allows the drawings to be published.
 
 ## How it works
 

@@ -3,93 +3,233 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Collect handwriting</title>
+<title>Handwriting</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<style>
+main { max-width: 480px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; height: 124px; max-width: 56vh; }
+.prompt { font-size: 96px; line-height: 120px; min-width: 96px; margin: 0; }
+.told { font-size: 20px; margin: 0; }
+.told span { display: block; color: var(--soft); font-size: 16px; }
+.board { position: relative; max-width: 56vh; }
+.board .pad { max-width: none; margin: 0; }
+.model { position: absolute; inset: 0; display: grid; place-content: center; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; font-size: min(60vw, 280px); line-height: 1; }
+.steps { max-width: 56vh; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+.steps button { padding-left: 4px; padding-right: 4px; }
+.steps .main { grid-column: 1 / 4; }
+.agree { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; margin: 20px 0; }
+.agree input { flex: none; width: 24px; min-height: 24px; height: 24px; margin: 0; padding: 0; accent-color: var(--blue); }
+details { margin-top: 28px; }
+summary { cursor: pointer; color: var(--blue); min-height: 32px; }
+.stay { visibility: hidden; }
+</style>
 </head>
 <body>
 <main>
-  <h1>Collect handwriting</h1>
-  <p class="lead">Write as you normally do. The drawings stay in this browser until you save them to a file; nothing is sent.</p>
-  <div class="work">
-    <div>
-      <canvas class="pad" id="pad" aria-label="Writing area"></canvas>
-      <div class="row">
-        <button class="main" id="keep" disabled>Keep drawing</button>
-        <button id="undo" disabled>Undo stroke</button>
-        <button id="clear" disabled>Clear drawing</button>
-      </div>
-    </div>
-    <div>
-      <h2>Write this character</h2>
+  <section id="start" hidden>
+    <h1 data-t="title"></h1>
+    <p data-t="how"></p>
+    <p data-t="file"></p>
+    <label class="agree"><input type="checkbox" class="publish"><span data-t="publish"></span></label>
+    <button class="main" id="go"></button>
+    <details>
+      <summary data-t="choose"></summary>
+      <textarea class="char" id="list" rows="5" spellcheck="false" aria-label="characters"></textarea>
+    </details>
+  </section>
+
+  <section id="write" hidden>
+    <div class="top">
+      <p class="told"><b id="told" style="font-weight:600"></b><span id="left"></span></p>
       <p class="prompt char" id="prompt"></p>
-      <div class="row" style="margin:0 0 24px">
-        <button id="skip">Skip character</button>
-        <span id="left"></span>
-      </div>
-      <label for="list">Characters to write</label>
-      <textarea class="char" id="list" rows="3" spellcheck="false"></textarea>
-      <div class="row">
-        <button id="save" disabled>Save file</button>
-        <button class="danger" id="drop" disabled>Delete drawings</button>
-      </div>
     </div>
-  </div>
+    <div class="board">
+      <canvas class="pad" id="pad"></canvas>
+      <div class="model char" id="model"></div>
+    </div>
+    <div class="steps">
+      <button class="main" id="next"></button>
+      <button id="undo" data-t="undo"></button>
+      <button id="clear" data-t="clear"></button>
+      <button id="again" data-t="again"></button>
+      <button id="skip" data-t="skip"></button>
+      <button id="stop" data-t="stop"></button>
+    </div>
+  </section>
+
+  <section id="done" hidden>
+    <h1 id="count"></h1>
+    <p data-t="send"></p>
+    <label class="agree"><input type="checkbox" class="publish"><span data-t="publish"></span></label>
+    <div class="row">
+      <button class="main" id="save"></button>
+      <button id="more" data-t="more"></button>
+    </div>
+    <div class="row" style="margin-top:36px"><button class="danger" id="drop" data-t="drop"></button></div>
+  </section>
 </main>
 <script type="module">
 import { Pad } from './pad.js';
 
-const LIST = '千干未末土士己已日曰人入大太天夫王玉午牛田由甲申刀力几凡侍待折拆晴睛清情免兔住往候侯问间石右永学你我他说书马鸟龙国家';
-const $ = id => document.getElementById(id);
-const store = { get: (k, or) => JSON.parse(localStorage.getItem('collect.' + k) ?? 'null') ?? or, set: (k, v) => localStorage.setItem('collect.' + k, JSON.stringify(v)) };
+const WORDS = {
+  en: {
+    title: 'Write a few characters', how: 'Write each one as you normally do, not as neatly as you can. A finger, a pen or a mouse will do. Some you will write from memory.',
+    file: 'At the end you get a file to send back. It holds only the strokes, the characters and what you wrote with; no name. Until then everything stays in this browser, and you can stop and come back.',
+    publish: 'My drawings may be published and used by anyone.', go: 'Start writing', on: 'Continue writing', choose: 'Choose other characters',
+    copy: 'Write this character', memory: 'Write it from memory', look: 'Remember this character', hide: 'Hide and write', again: 'Show again', next: 'Next character', undo: 'Undo', clear: 'Clear', skip: 'Skip', stop: 'Finish',
+    of: (a, b) => `${a} of ${b}`, count: n => (n === 1 ? '1 character written' : `${n} characters written`), send: 'Send the file to whoever asked you for it. Thank you.', share: 'Send file', save: 'Save file', more: 'Continue writing', drop: 'Delete drawings', sure: 'Delete all drawings from this browser?', full: 'This browser has no room for more drawings. Send the file now.',
+  },
+  zh: {
+    title: '请写几个字', how: '请按平时的习惯写，不必特别工整。用手指、笔或鼠标都可以。有些字需要凭记忆写。',
+    file: '写完后会得到一个文件，请发回给对方。文件里只有笔迹、所写的字和书写工具，没有姓名。在此之前，所有内容只保存在这个浏览器里，可以随时停下，以后再继续。',
+    publish: '我同意公开我写的字，供任何人使用。', go: '开始写', on: '继续写', choose: '选择其他字',
+    copy: '请写这个字', memory: '请凭记忆写', look: '请记住这个字', hide: '隐藏并书写', again: '再看一次', next: '下一个字', undo: '撤销一笔', clear: '清除', skip: '跳过', stop: '结束',
+    of: (a, b) => `第 ${a} 个，共 ${b} 个`, count: n => `已写 ${n} 个字`, send: '请把文件发给邀请您的人。谢谢！', share: '发送文件', save: '保存文件', more: '继续写', drop: '删除笔迹', sure: '要从这个浏览器中删除所有笔迹吗？', full: '浏览器的存储空间已满，请现在发送文件。',
+  },
+  ja: {
+    title: '文字を書いてください', how: '丁寧に書こうとせず、ふだんどおりに書いてください。指、ペン、マウスのどれでもかまいません。いくつかは見ないで書きます。',
+    file: '最後にファイルができるので、依頼した人に送ってください。中身は書いた線、文字、書いた道具だけで、名前は入りません。それまではこのブラウザの中だけに保存され、途中でやめて後から続けられます。',
+    publish: '書いた字を公開し、だれでも使えるようにしてかまいません。', go: '書き始める', on: '続きを書く', choose: 'ほかの文字を選ぶ',
+    copy: 'この字を書いてください', memory: '見ないで書いてください', look: 'この字を覚えてください', hide: '隠して書く', again: 'もう一度見る', next: '次の字', undo: '一画戻す', clear: '全部消す', skip: 'とばす', stop: '終わる',
+    of: (a, b) => `${b}字中 ${a}字目`, count: n => `${n}字書きました`, send: 'ファイルを依頼した人に送ってください。ありがとうございました。', share: 'ファイルを送る', save: 'ファイルを保存', more: '続きを書く', drop: '書いた字を削除', sure: 'このブラウザからすべての字を削除しますか？', full: 'ブラウザの空き容量がありません。いまファイルを送ってください。',
+  },
+  cs: {
+    title: 'Napište pár znaků', how: 'Pište tak, jak píšete běžně, ne co nejúhledněji. Prstem, perem nebo myší. Některé znaky napíšete zpaměti.',
+    file: 'Na konci dostanete soubor, který pošlete zpátky. Jsou v něm jen tahy, znaky a to, čím jste psali, žádné jméno. Do té doby vše zůstává v tomto prohlížeči a můžete kdykoli přestat a pokračovat později.',
+    publish: 'Moje znaky smí být zveřejněné a smí je použít kdokoli.', go: 'Začít psát', on: 'Pokračovat v psaní', choose: 'Vybrat jiné znaky',
+    copy: 'Napište tento znak', memory: 'Napište ho zpaměti', look: 'Zapamatujte si ho', hide: 'Schovat a psát', again: 'Ukázat znovu', next: 'Další znak', undo: 'Vrátit tah', clear: 'Smazat', skip: 'Přeskočit', stop: 'Skončit',
+    of: (a, b) => `${a} ze ${b}`, count: n => `Napsané znaky: ${n}`, send: 'Pošlete soubor tomu, kdo vás o něj požádal. Děkujeme.', share: 'Poslat soubor', save: 'Uložit soubor', more: 'Pokračovat v psaní', drop: 'Smazat kresby', sure: 'Smazat z tohoto prohlížeče všechny kresby?', full: 'V prohlížeči už není místo. Pošlete soubor teď.',
+  },
+};
+// Pairs that are easily mistaken for each other, and common characters from three to ten strokes. Another list: ?chars=...&script=ja
+const LIST = '千干未末土士己已日曰人入大太天夫王玉午牛田由甲申刀力几凡侍待折拆晴睛清情免兔住往候侯问间石右永学我你他好说书马鸟龙国家水火心手口木金月山川雨风飞车门中小上下不是有的在和电爱想看听写字茶酒饭鱼羊花草红白';
+const $ = id => document.getElementById(id), address = new URLSearchParams(location.search);
+const lang = [address.get('lang'), ...navigator.languages].map(l => l?.slice(0, 2)).find(l => WORDS[l]) ?? 'en', say = WORDS[lang];
+document.documentElement.lang = lang;
+document.title = say.title;
+// the same character is drawn differently in Chinese and in Japanese
+const script = { ja: 'ja', 'zh-tw': 'zh-Hant' }[address.get('script')] ?? 'zh-Hans';
+for (const id of ['prompt', 'model', 'list']) $(id).lang = script;
+for (const e of document.querySelectorAll('[data-t]')) e.textContent = say[e.dataset.t];
+
+const store = {
+  get: (k, or) => JSON.parse(localStorage.getItem('handwriting.' + k) ?? 'null') ?? or,
+  set: (k, v) => localStorage.setItem('handwriting.' + k, JSON.stringify(v)),
+};
 // a random number instead of a name: it only keeps the drawings of one person together
 const writer = store.get('writer', Math.random().toString(36).slice(2, 10));
 store.set('writer', writer);
-let drawings = store.get('drawings', []), place = store.get('place', 0);
-$('list').value = store.get('list', LIST);
-const pad = new Pad($('pad'), show);
-const list = () => [...$('list').value.replace(/\s/g, '')];
+// every person gets the characters in another order, always the same one for the same person; every third is written from memory
+function plan(chars) {
+  let seed = parseInt(writer, 36) % 2147483647 || 1;
+  const list = [...new Set(chars.replace(/\s/g, ''))], random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  return list.map((char, i) => ({ char, memory: i % 3 === 2 }));
+}
+let chars = address.get('chars') || store.get('chars', LIST), todo = plan(chars), drawings = store.get('drawings', []), place = store.get('place', 0), peeks = 0, publish = store.get('publish', false);
+if (store.get('for', chars) !== chars) place = 0;
+store.set('for', chars);
+$('list').value = chars;
 
-function show() {
-  const all = list(), empty = !pad.strokes.length;
-  if (place >= all.length) place = 0;
-  $('prompt').textContent = all[place] ?? '';
-  $('left').textContent = all.length ? `${place + 1} of ${all.length}` : '';
-  $('keep').disabled = empty || !all.length;
-  $('undo').disabled = $('clear').disabled = empty;
-  $('skip').disabled = all.length < 2;
-  $('save').disabled = $('drop').disabled = !drawings.length;
-  $('save').textContent = drawings.length ? `Save file (${drawings.length})` : 'Save file';
+const pad = new Pad($('pad'), buttons);
+
+function view(name) {
+  for (const s of ['start', 'write', 'done']) $(s).hidden = s !== name;
+  for (const b of document.querySelectorAll('.publish')) b.checked = publish;
+  scrollTo(0, 0);
+  if (name === 'start') $('go').textContent = drawings.length && place ? say.on : say.go;
+  if (name === 'done') {
+    $('count').textContent = say.count(drawings.length);
+    $('save').textContent = navigator.canShare?.({ files: [file()] }) ? say.share : say.save;
+    $('save').disabled = $('drop').disabled = !drawings.length;
+    $('more').hidden = place >= todo.length;
+  }
+  if (name === 'write') show();
 }
 
-function next() {
-  place = (place + 1) % list().length;
-  store.set('place', place);
+function show() {
+  if (place >= todo.length) return view('done');
+  const { char, memory } = todo[place];
+  peeks = 0;
+  $('prompt').textContent = memory ? '' : char;
+  $('model').textContent = char;
+  $('left').textContent = say.of(place + 1, todo.length);
+  $('model').hidden = !memory;
+  $('told').textContent = memory ? say.look : say.copy;
   pad.clear();
 }
 
-$('keep').onclick = () => {
-  const n = Math.max(0, ...drawings.map(d => Number(d.id.split('/')[1]) + 1));
-  drawings.push({ id: `${writer}/${n}`, char: list()[place], writer, pointer: pad.pointer, strokes: pad.strokes });
-  store.set('drawings', drawings);
-  next();
+function buttons() {
+  const looking = !$('model').hidden, empty = !pad.strokes.length;
+  $('next').textContent = looking ? say.hide : say.next;
+  $('next').disabled = empty && !looking;
+  $('undo').disabled = $('clear').disabled = empty || looking;
+  $('again').classList.toggle('stay', !todo[place]?.memory || looking);
+}
+
+function go() {
+  place++;
+  store.set('place', place);
+  show();
+}
+
+$('again').onclick = () => { pad.clear(); $('model').hidden = false; $('told').textContent = say.look; buttons(); };
+$('next').onclick = () => {
+  if (!$('model').hidden) {
+    peeks++;
+    $('model').hidden = true;
+    $('told').textContent = say.memory;
+    return buttons();
+  }
+  const { char, memory } = todo[place], id = `${writer}/${Math.max(-1, ...drawings.map(d => Number(d.id.split('/')[1]))) + 1}`;
+  drawings.push({ id, char, writer, pointer: pad.pointer, memory, ...(memory && { peeks }), width: $('pad').clientWidth, strokes: pad.strokes });
+  try {
+    store.set('drawings', drawings);
+  } catch {
+    drawings.pop();
+    alert(say.full);
+    return view('done');
+  }
+  go();
 };
-$('skip').onclick = next;
+$('skip').onclick = go;
 $('undo').onclick = () => pad.undo();
 $('clear').onclick = () => pad.clear();
-$('list').oninput = () => { store.set('list', $('list').value); place = 0; store.set('place', 0); show(); };
-$('save').onclick = () => {
-  const url = URL.createObjectURL(new Blob([drawings.map(d => JSON.stringify(d) + '\n').join('')], { type: 'application/jsonl' }));
-  Object.assign(document.createElement('a'), { href: url, download: `handwriting-${writer}.jsonl` }).click();
+$('stop').onclick = () => view('done');
+$('more').onclick = () => view('write');
+$('go').onclick = () => {
+  if ($('list').value !== chars && $('list').value.trim()) {
+    chars = $('list').value;
+    todo = plan(chars);
+    place = 0;
+    store.set('chars', chars);
+    store.set('for', chars);
+    store.set('place', 0);
+  }
+  view('write');
+};
+for (const b of document.querySelectorAll('.publish')) b.onchange = () => { publish = b.checked; store.set('publish', publish); };
+
+const file = () => new File(drawings.map(d => JSON.stringify({ ...d, publish }) + '\n'), `handwriting-${writer}.txt`, { type: 'text/plain' });
+$('save').onclick = async () => {
+  const f = file();
+  if (navigator.canShare?.({ files: [f] })) {
+    try { return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(f);
+  Object.assign(document.createElement('a'), { href: url, download: f.name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 };
 $('drop').onclick = () => {
-  if (!confirm(`Delete ${drawings.length} drawings from this browser?`)) return;
+  if (!confirm(say.sure)) return;
   drawings = [];
+  place = 0;
   store.set('drawings', drawings);
-  show();
+  store.set('place', 0);
+  view('start');
 };
-show();
+view(place >= todo.length && drawings.length ? 'done' : 'start');
 </script>
 </body>
 </html>
