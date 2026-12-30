@@ -73,6 +73,7 @@ By the lead of the expected character over the best other one, for engines that 
 | Engine | pen (3,000): first | in 5 | pictures, common characters (1,297): first | in 5 | pictures, rare characters (1,703): first | in 5 | ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | **hanjink** (this repository) | 97.9 | 99.5 | 99.2 | 99.8 | 97.1 | 99.5 | 15 |
+| [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 60.0 | 81.4 | 80.4 | 93.5 | 14.5 | 29.8 | 155 |
 
 ## Japanese
 
