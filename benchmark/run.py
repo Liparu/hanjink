@@ -26,6 +26,7 @@ from tasks import ALIKE, table  # noqa: E402
 CHINESE = {
     "hanjink": ("hanjink:Engine", "**hanjink** (this repository)", ""),
     "mlkit": (None, "Google ML Kit Digital Ink, zh-Hani-CN", "https://developers.google.com/ml-kit/vision/digital-ink-recognition"),
+    "mlkit-area": (None, "the same, told the size of the writing area", ""),
     "ppocr": ("ppocr:Engine", "PP-OCRv6 medium", "https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx"),
     "hanzilookup-mmah": ("hanzilookup:Engine", "HanziLookupJS, data `mmah`", "https://github.com/gugray/HanziLookupJS"),
     "hanzilookup-orig": ("hanzilookup:Orig", "HanziLookupJS, data `orig`", "https://github.com/gugray/HanziLookupJS"),
@@ -42,6 +43,7 @@ TRADITIONAL = {
 JAPANESE = {
     "hanjink-ja": ("hanjink:Japanese", "**hanjink** (this repository)", ""),
     "mlkit-ja": (None, "Google ML Kit Digital Ink, ja", CHINESE["mlkit"][2]),
+    "mlkit-ja-area": (None, "the same, told the size of the writing area", ""),
     "lt8": ("lt8:Engine", "LT8 japanese-handwriting-onnx", "https://huggingface.co/LT8/japanese-handwriting-onnx"),
     "mini-kanji": ("minikanji:Engine", "mini-kanji", "https://github.com/ynishi2014/mini-kanji"),
 }
@@ -135,18 +137,20 @@ def recognition(name, labels, engines, same):
 
 def lead(labels):
     """how far two engines are apart on the whole set with the choice limited to the 3,755, and how much that depends on who happened to write"""
-    if not all(store("all", k).exists() for k in ("hanjink", "mlkit")):
-        return []
-    a, b = (np.array([99 if c == "-" else int(c) for c in gzip.decompress(store("all", k).read_bytes()).decode().split("\n")[2]]) for k in ("hanjink", "mlkit"))
     writer = np.unique([i.split("/")[0] for i, _ in labels], return_inverse=True)[1]
     many = np.bincount(writer)
     pick = np.random.default_rng(1).integers(0, len(many), (200000, len(many)))
-    out = ["", "With the choice limited to the 3,755 characters, hanjink against Google ML Kit:", "",
-           line(["", "hanjink", "Google", "difference in points", "95% writer-bootstrap confidence interval", "writers with whom hanjink / Google is ahead"]), line(["---"] + ["---:"] * 5)]
-    for title, k in (("first", 1), ("in 5", 5)):
-        gain = np.bincount(writer, (a < k) * 1.0 - (b < k))
-        low, high = np.percentile(100 * gain[pick].sum(1) / many[pick].sum(1), (2.5, 97.5))
-        out.append(line([title, f"{100 * (a < k).mean():.2f}", f"{100 * (b < k).mean():.2f}", f"{100 * gain.sum() / many.sum():+.2f}", f"{low:+.2f} to {high:+.2f}", f"{(gain > 0).sum()} / {(gain < 0).sum()}"]))
+    out = []
+    for other, title in (("mlkit", "Google ML Kit"), ("mlkit-area", "Google ML Kit told the size of the writing area")):
+        if not all(store("all", k).exists() for k in ("hanjink", other)):
+            continue
+        a, b = (np.array([99 if c == "-" else int(c) for c in gzip.decompress(store("all", k).read_bytes()).decode().split("\n")[2]]) for k in ("hanjink", other))
+        out += ["", f"With the choice limited to the 3,755 characters, hanjink against {title}:", "",
+                line(["", "hanjink", "Google", "difference in points", "95% writer-bootstrap confidence interval", "writers with whom hanjink / Google is ahead"]), line(["---"] + ["---:"] * 5)]
+        for name, k in (("first", 1), ("in 5", 5)):
+            gain = np.bincount(writer, (a < k) * 1.0 - (b < k))
+            low, high = np.percentile(100 * gain[pick].sum(1) / many[pick].sum(1), (2.5, 97.5))
+            out.append(line([name, f"{100 * (a < k).mean():.2f}", f"{100 * (b < k).mean():.2f}", f"{100 * gain.sum() / many.sum():+.2f}", f"{low:+.2f} to {high:+.2f}", f"{(gain > 0).sum()} / {(gain < 0).sum()}"]))
     return out
 
 
