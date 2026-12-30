@@ -11,6 +11,8 @@ Reads one handwritten Chinese character from its pen strokes, and checks whether
 
 It knows 7,220 simplified characters. Traditional and Japanese are in training.
 
+Only kana? [kana/](kana/README.md) reads them with a single 27 kB Python file.
+
 The name is hanzi + kanji + ink.
 
 ## In a web page
