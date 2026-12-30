@@ -55,7 +55,7 @@ With answers limited to the set's 3,755 characters, hanjink puts the right one f
 - The Japanese sets are small and careful: one native writer, one learner, and five people who copied kana. On more people (17 of Omniglot, 765 drawings of katakana, 782 of hiragana) LT8 reads katakana better than hanjink, 92.8 to 90.1 %, and hanjink reads hiragana better, 97.6 to 91.6 %.
 - PP-OCRv6 is made for lines of text in photographs, not for single drawn characters.
 - A single kana is hard to tell from a kanji or from the other kana without its neighbours (ロ 口, ソ ン). Google's recognizer is made for text and got no text around it, which may be why it falls behind in kana.
-- The times are of one processor core on a busy server and serve only for a rough comparison.
+- The times are of one processor core on busy computers, not always the same one, and serve only for a rough comparison.
 
 ## Your own engine
 

@@ -19,7 +19,7 @@ Made by `python benchmark/run.py`. How it is measured and what the numbers do no
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | **hanjink** (this repository) | 97.4 | 99.7 | 99.8 | 82.8 / 98.2 / 99.5 | 97.1 | 99.6 | 99.8 | 27 |
 | [Google ML Kit Digital Ink, zh-Hani-CN](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | 97.1 | 99.7 | 99.8 | 78.6 / 97.9 / 99.5 | 96.9 | 99.6 | 99.8 | 13 |
-| [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 79.1 | 94.0 | 96.4 | 40.8 / 82.1 / 92.8 | 77.8 | 92.9 | 95.5 | 91 |
+| [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 79.1 | 94.0 | 96.4 | 40.8 / 82.1 / 92.8 | 78.5 | 93.5 | 96.0 | 143 |
 | [HanziLookupJS, data `mmah`](https://github.com/gugray/HanziLookupJS) | 5.0 | 8.8 | 10.5 | 0.0 / 2.2 / 32.4 | 4.0 | 7.3 | 8.9 | 3 |
 | [HanziLookupJS, data `orig`](https://github.com/gugray/HanziLookupJS) | 2.1 | 4.4 | 5.8 | 0.0 / 0.8 / 14.0 | 1.7 | 3.6 | 4.7 | 2 |
 | [cnn_chinese_hw](https://github.com/mcyph/cnn_chinese_hw) | 9.7 | 17.5 | 21.4 | 0.2 / 6.1 / 46.3 | 7.1 | 13.1 | 16.0 | 26 |
