@@ -25,9 +25,16 @@ It only suggests. Whether a drawing is a given character, whole and correct, is 
 | rarer characters, pen, 60 people (OLHWDB 1.2) | 95.4 | 99.4 | 97.3 | 99.7 |
 | tablet, 11 people (HIT-OR3C) | 98.8 | 99.9 | 99.4 | 100.0 |
 
+On the 3,600 drawings of the [benchmark](../benchmark/README.md), by 60 other people, choosing among all 7,220 characters:
+
+| | first | in 5 | in 10 |
+|---|---:|---:|---:|
+| mini | 94.6 | 98.6 | 99.3 |
+| full model | 97.0 | 99.7 | 99.8 |
+
 **Not measured:** writing with a finger or a mouse, and the handwriting of learners.
 
-The file has 912,278 bytes. One reading took 62 milliseconds in Chromium on a fast desktop processor (AMD Ryzen 9 9950X3D2, busy with other work), one in twenty more than 140; about 100 in an Android emulator on the same computer. A real phone is probably slower. While it reads, you can go on writing.
+The file has 912,278 bytes. One reading took 62 milliseconds in Chromium on a fast desktop processor (AMD Ryzen 9 9950X3D2, busy with other work), one in twenty more than 140; on the 3,600 drawings of the benchmark it took 65; about 100 in an Android emulator on the same computer. A real phone is probably slower. While it reads, you can go on writing.
 
 **Tried:** Chromium and Firefox on Linux, and Chrome 109 on Android 13 in an emulator, all of them without a network. **Not tried:** Safari, iPhones, and a real phone.
 
