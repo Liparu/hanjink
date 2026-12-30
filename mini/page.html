@@ -124,11 +124,16 @@ function draw() {
   g.moveTo(side / 2, 0); g.lineTo(side / 2, side); g.moveTo(0, side / 2); g.lineTo(side, side / 2);
   g.stroke();
   g.setLineDash([]);
-  g.strokeStyle = look.color;
+  g.strokeStyle = g.fillStyle = look.color;
   g.lineWidth = side / 42;
   g.lineCap = g.lineJoin = 'round';
   for (const s of strokes) {
     g.beginPath();
+    if (s.every(([x, y]) => x === s[0][0] && y === s[0][1])) {              // a dot: a line without length would not be drawn
+      g.arc(s[0][0] * side, s[0][1] * side, g.lineWidth / 2, 0, 7);
+      g.fill();
+      continue;
+    }
     g.moveTo(s[0][0] * side, s[0][1] * side);
     for (const [x, y] of s) g.lineTo(x * side, y * side);
     g.stroke();
