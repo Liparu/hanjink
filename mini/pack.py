@@ -1,8 +1,8 @@
 """The trained network -> one page.
 
-    python pack.py mini-zh [hanjink-mini.html]
+    python pack.py weights/mini-zh [hanjink-mini.html]
 
-mini-zh.json and mini-zh.bin are what small_net.py writes: the list of layers, and their weights as whole numbers.
+mini-zh.json and mini-zh.bin come from the training: the list of layers, and their weights as whole numbers.
 """
 import json
 import sys

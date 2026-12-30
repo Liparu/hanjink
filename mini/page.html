@@ -1,9 +1,31 @@
 <!doctype html>
 <!--
   hanjink mini: reads one handwritten Chinese character from its strokes. This file is the whole program: it needs no network,
-  no server and no other file, and what you write stays in it. Code: MIT licence. The model in it, the block of text at the end: for non-commercial use, CC BY-NC-SA 4.0.
+  no server and no other file, and what you write stays in it.
+
+  The model, the block of text at the end, is for non-commercial use: hanjink, Liparu 2026, CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/
   It learned from CASIA OLHWDB 1.0 to 1.2 (for research), HIT-OR3C (published for research), github.com/chenkenanalytic/handwritting_data_all (CC BY-NC-SA 4.0),
   github.com/skishore/makemeahanzi (Arphic Public License), KanjiVG (CC BY-SA 3.0) and handwriting fonts of Google Fonts (SIL OFL 1.1).
+
+  Everything else is under the MIT License. Copyright (c) 2026 Liparu
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
 -->
 <html lang="en">
 <head>
@@ -31,6 +53,8 @@ ol button { width: 100%; min-height: 54px; font: 32px/1 "Noto Sans CJK SC", "Not
 ol button { height: 19cqw; font-size: 13cqw; }
 li:first-child { grid-column: 1 / -1; }                                   /* the best one large, nine under it */
 li:first-child button { height: 32cqw; font-size: 24cqw; }
+ol button { transition: opacity .1s; }
+.old button { opacity: .5; transition-delay: .3s; }                       /* a newer drawing is being read, and it takes long */
 @media (hover: hover) { button:enabled:hover { border-color: var(--blue); } }
 button.copied, button.copied:enabled:hover { border-color: var(--green); color: var(--green); }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
@@ -43,7 +67,7 @@ button.copied, button.copied:enabled:hover { border-color: var(--green); color: 
   ol button, li:first-child button { height: var(--cell); font-size: calc(.6 * var(--cell)); }
 }
 @media (max-height: 460px) and (orientation: landscape) {              /* a phone on its side */
-  main { --pad: min(50vw, 100vh - 84px); max-width: none; padding: 12px 14px; gap: 0 20px; }
+  main { --pad: min(50vw, 100vh - 84px); max-width: none; grid-template-columns: var(--pad) minmax(0, 1fr); padding: 12px 14px; gap: 0 20px; }
   .write { width: auto; }
   header { display: none; }
   ol { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
@@ -57,7 +81,7 @@ button.copied, button.copied:enabled:hover { border-color: var(--green); color: 
   <header>
     <h1>Write a Chinese character</h1>
     <p>Simplified characters, strokes in any order.</p>
-    <noscript><p class="stuck">This program shows the page but cannot run it. Open the file in a web browser, such as Chrome or Firefox.</p></noscript>
+    <noscript><p class="stuck">This program shows the page but cannot run it. Open the file in a web browser, such as Chrome or Firefox.</p><style>#note { display: none; }</style></noscript>
   </header>
   <div class="write">
     <canvas id="pad" aria-label="Writing area"></canvas>
@@ -65,7 +89,7 @@ button.copied, button.copied:enabled:hover { border-color: var(--green); color: 
   </div>
   <div class="suggest">
     <ol id="found" lang="zh-Hans"></ol>
-    <p id="note" role="status">Choose a character to copy it.</p>
+    <p id="note" role="status">This page needs a newer web browser.</p>
   </div>
 </main>
 <script id="net">
@@ -78,44 +102,47 @@ const $ = id => document.getElementById(id), text = id => $(id).textContent;
 
 // --- reading, in a thread of its own so that the pen never waits ---
 const reader = (() => {
-  const waiting = new Map(), about = JSON.parse(text('about'));
-  let last = 0, send;
-  const answer = ({ data: [id, found] }) => { waiting.get(id)(found); waiting.delete(id); };
+  const about = JSON.parse(text('about'));
+  let busy = null, next = null, send;                       // one drawing is being read, and only the newest one waits
+  const go = () => { if (!busy && next) { busy = next; next = null; send([busy.strokes]); } };
+  const answer = ({ data: found }) => { const { done } = busy; busy = null; done(found); go(); };
   function serve(reply) {                                   // runs in the thread; without threads in the page itself
     let read, chars, rare;
-    return ({ data: [id, strokes, about, weights] }) => {
+    return ({ data: [strokes, about, weights] }) => {
       if (about) { read = network(about.steps, weights); chars = characters(about.rest); rare = about.rare || 0; return; }
       const score = read(strokes).map((s, i) => (i < 3755 ? s : s - rare));       // the first 3,755 of the standard are the common ones
-      const sun = chars.indexOf('日'), say = chars.indexOf('曰');               // drawn the same way: the better score goes to the common one
-      if (score[say] > score[sun]) [score[sun], score[say]] = [score[say], score[sun]];
+      const ri = chars.indexOf('日'), yue = chars.indexOf('曰');                // drawn the same way: the better score goes to the common one
+      if (score[yue] > score[ri]) [score[ri], score[yue]] = [score[yue], score[ri]];
       const best = [];
       for (let k = 0; k < 10; k++) { let m = 0; for (let i = 1; i < score.length; i++) if (score[i] > score[m]) m = i; best.push(chars[m]); score[m] = -Infinity; }
-      reply([id, best]);
+      reply(best);
     };
   }
   function here() {
     const work = serve(data => answer({ data }));
     let ready = false;
-    send = data => setTimeout(() => { if (!ready) work({ data: [0, null, about, text('weights')] }); ready = true; work({ data }); });
+    send = data => setTimeout(() => {
+      try { if (!ready) work({ data: [null, about, text('weights')] }); ready = true; work({ data }); } catch { answer({ data: null }); say('This browser cannot read what you write. Try a newer one.'); }
+    });
   }
   function begin() {
     try {
       const thread = new Worker(URL.createObjectURL(new Blob([text('net'), `;onmessage = (${serve})(data => postMessage(data));`])));
       thread.onmessage = answer;
-      thread.onerror = e => { e.preventDefault(); here(); for (const [id, done] of waiting) send([id, done.strokes]); };
-      thread.postMessage([0, null, about, text('weights')]);
+      thread.onerror = e => { e.preventDefault(); thread.terminate(); here(); if (busy) send([busy.strokes]); };
+      thread.postMessage([null, about, text('weights')]);
       send = data => thread.postMessage(data);
     } catch { here(); }
   }
   return {
     begin,
-    read: strokes => new Promise(done => { waiting.set(++last, done); done.strokes = strokes; send([last, strokes]); }),
+    read: strokes => new Promise(done => { next?.done(null); next = { strokes, done }; go(); }),      // null: a newer drawing came first
   };
 })();
 
 // --- writing ---
 const pad = $('pad');
-let strokes = [], pointer = null, turn = 0;
+let strokes = [], pointer = null, turn = 0, empty = 0;       // empty: the turn when the drawing was last empty
 
 function draw() {
   const side = Math.round(pad.clientWidth * devicePixelRatio), g = pad.getContext('2d', { willReadFrequently: true }), look = getComputedStyle(pad);
@@ -153,14 +180,22 @@ const cells = Array.from({ length: 10 }, () => {
   return b;
 });
 
+const say = text => { $('note').textContent = text; };
+function show(found) {
+  cells.forEach((b, i) => { b.textContent = found[i] ?? ''; b.disabled = !found[i]; b.className = ''; });
+  say('Choose a character to copy it.');
+}
+
 async function changed() {
   const mine = ++turn;
   draw();
   $('undo').disabled = $('clear').disabled = !strokes.length;
-  const found = strokes.length ? await reader.read(strokes) : [];
-  if (mine !== turn) return;                                // more was written in the meantime
-  cells.forEach((b, i) => { b.textContent = found[i] ?? ''; b.disabled = !found[i]; b.className = ''; });
-  $('note').textContent = 'Choose a character to copy it.';
+  if (!strokes.length) { empty = turn; $('found').className = ''; show([]); return; }
+  $('found').className = 'old';
+  const found = await reader.read(strokes.map(s => s.slice()));
+  if (!found || mine < empty) return;
+  show(found);
+  if (mine === turn) $('found').className = '';
 }
 
 async function copy(b) {
@@ -176,7 +211,7 @@ async function copy(b) {
   }
   if (b.textContent !== char) return;
   for (const c of cells) c.className = c === b && done ? 'copied' : '';
-  $('note').textContent = done ? `Copied ${char}` : `This browser did not let the page copy ${char}.`;
+  say(done ? `Copied ${char}` : `This browser did not let the page copy ${char}.`);
 }
 
 const at = e => { const box = pad.getBoundingClientRect(); return [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height]; };
@@ -186,23 +221,29 @@ pad.addEventListener('pointerdown', e => {
   e.preventDefault();
   pad.setPointerCapture(e.pointerId);
   pointer = e.pointerId;
-  turn++;
   strokes.push([at(e)]);
   draw();
 });
 pad.addEventListener('pointermove', e => {
   if (e.pointerId !== pointer) return;
   const all = e.getCoalescedEvents?.() ?? [];
-  for (const q of all.length ? all : [e]) strokes.at(-1).push(at(q));
+  for (const q of all.length ? all : [e]) strokes[strokes.length - 1].push(at(q));
   draw();
 });
-for (const end of ['pointerup', 'pointercancel']) pad.addEventListener(end, e => { if (e.pointerId === pointer) { pointer = null; changed(); } });
+for (const end of ['pointerup', 'pointercancel']) pad.addEventListener(end, e => {
+  if (e.pointerId !== pointer) return;
+  const s = strokes[strokes.length - 1], p = at(e), q = s[s.length - 1];
+  if (end === 'pointerup' && (p[0] !== q[0] || p[1] !== q[1])) s.push(p);      // a busy phone may leave the last movement out
+  pointer = null;
+  changed();
+});
 const undo = () => { if (pointer === null && strokes.length) { strokes = strokes.slice(0, -1); changed(); } };
 $('undo').onclick = undo;
-$('clear').onclick = () => { strokes = []; changed(); };
-addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } });
+$('clear').onclick = () => { if (pointer === null) { strokes = []; changed(); } };
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } });
 new ResizeObserver(draw).observe(pad);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+show([]);
 </script>
 <script id="weights" type="text/plain">
 /*weights*/

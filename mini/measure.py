@@ -70,7 +70,7 @@ def browser(name, page_file, part, by_hand):
                     if not j:
                         page.mouse.down()
                 page.mouse.up()
-            page.evaluate('async () => { await reader.read(strokes); await new Promise(r => setTimeout(r)); }')
+            page.wait_for_function("document.getElementById('found').className === ''")      # the newest drawing has been read
             f = page.evaluate('s => reader.read(s)', drawn)       # the same points without the mouse
             seen = page.locator('#found button').all_inner_texts()
             hand = [hand[0] + (seen[0] == f[0]), hand[1] + (seen == f), hand[2] + 1]
