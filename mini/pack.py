@@ -12,8 +12,6 @@ import numba
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-ROOM = 9 * 40                               # chances kept for one tensor
-
 
 @numba.njit
 def _bit(state, digits, p, i, one):
@@ -21,13 +19,13 @@ def _bit(state, digits, p, i, one):
     split = np.floor(state[1] / 65536) * ((p[i] + p[i + 1]) >> 1)
     if one:
         state[1] = split
-        p[i] += (65536 - p[i]) >> 4
-        p[i + 1] += (65536 - p[i + 1]) >> 7
+        p[i] += (65536 - p[i]) >> 6
+        p[i + 1] += (65536 - p[i + 1]) >> 9
     else:
         state[0] += split
         state[1] -= split
-        p[i] -= p[i] >> 4
-        p[i + 1] -= p[i + 1] >> 7
+        p[i] -= p[i] >> 6
+        p[i + 1] -= p[i + 1] >> 9
     top = 94. ** 6
     if state[0] >= top * 94:                # carry into the digits already written
         state[0] -= top * 94
@@ -45,44 +43,41 @@ def _bit(state, digits, p, i, one):
 
 
 @numba.njit
-def _numbers(state, digits, v, row, fine):
-    p, half = np.full(ROOM, 32768, np.int64), np.zeros(2, np.int64)
+def _numbers(state, digits, v, fine):
+    p, half = np.full(40, 32768, np.int64), np.zeros(2, np.int64)
     for j in range(3, -1, -1):
         half[:] = 32768
         _bit(state, digits, half, 0, fine >> j & 1 == 1)
     u = v >> fine
     for i in range(len(v)):
-        near = (abs(u[i - 1]) if i % row else 0) + (abs(u[i - 2]) if i % row > 1 else 0) + (abs(u[i - row]) if i >= row else 0)
-        c, m = 40 * min(8, near), abs(u[i])
-        _bit(state, digits, p, c, m == 0)
+        m = abs(u[i])
+        _bit(state, digits, p, 0, m == 0)
         if m:
-            _bit(state, digits, p, c + 2, u[i] < 0)
+            _bit(state, digits, p, 2, u[i] < 0)
             for j in range(1, m + 1):
-                _bit(state, digits, p, c + 2 + 2 * j, m > j)
+                _bit(state, digits, p, 2 + 2 * j, m > j)
         for j in range(fine - 1, -1, -1):
             half[:] = 32768
             _bit(state, digits, half, 0, v[i] >> j & 1 == 1)
 
 
 def encode(tensors):
-    """[whole numbers in the shape (rows, row)] -> text of printable ASCII, 120 to a line; the size of every tensor"""
+    """[whole numbers] -> text of printable ASCII, 120 to a line; the size of every tensor"""
     new = lambda n: (np.array([0., 94. ** 7, 0.]), np.zeros(n, np.int64))
     state, digits = new(sum(5 * t.size + 100 for t in tensors))
     sizes = []
     for t in tensors:
-        t = np.asarray(t, np.int64)
-        row = t[0].size if t.ndim > 1 else len(t)
-        t = t.reshape(-1)
+        t = np.asarray(t, np.int64).reshape(-1)
         least = next(f for f in range(16) if np.abs(t >> f).max() <= 18)
         tried = {}
         for fine in range(least, min(least + 4, 16)):      # how many binary digits are not worth guessing: the shortest wins
             a = new(5 * t.size + 100)
-            _numbers(*a, t, row, fine)
+            _numbers(*a, t, fine)
             tried[fine] = a[0][2]
             if t.size > 100000:                              # large tables hold small numbers
                 break
         before = state[2]
-        _numbers(state, digits, t, row, min(tried, key=tried.get))
+        _numbers(state, digits, t, min(tried, key=tried.get))
         sizes.append(int(state[2] - before))
     low, top = state[0], 94. ** 6
     n = int(state[2])

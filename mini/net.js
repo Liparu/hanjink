@@ -7,23 +7,21 @@ function decoder(text) {
   for (let i = 0; i < 7; i++) code = code * 94 + digit();
   const bit = (p, i) => {                       // p[i], p[i + 1]: how often a 1 came here, remembered for short and for long
     const split = Math.floor(range / 65536) * (p[i] + p[i + 1] >> 1), one = code < split;
-    if (one) { range = split; p[i] += 65536 - p[i] >> 4; p[i + 1] += 65536 - p[i + 1] >> 7; }
-    else { code -= split; range -= split; p[i] -= p[i] >> 4; p[i + 1] -= p[i + 1] >> 7; }
+    if (one) { range = split; p[i] += 65536 - p[i] >> 6; p[i + 1] += 65536 - p[i + 1] >> 9; }
+    else { code -= split; range -= split; p[i] -= p[i] >> 6; p[i + 1] -= p[i + 1] >> 9; }
     while (range < TOP) { range *= 94; code = code * 94 + digit(); }
     return one;
   };
   const half = new Int32Array(2), even = () => bit(half.fill(32768), 0);
-  return (n, row) => {                          // n whole numbers; the size of the neighbours tells how large the next one will be
-    const out = new Int16Array(n), p = new Int32Array(9 * 40).fill(32768);
+  return n => {                                 // n whole numbers: is it zero, is it negative, is it more than 1, more than 2 ...
+    const out = new Int16Array(n), p = new Int32Array(40).fill(32768);
     let fine = 0;                               // so many of the last binary digits are written as they are, without guessing
     for (let j = 0; j < 4; j++) fine = 2 * fine + even();
-    const size = i => Math.abs(out[i] >> fine);
     for (let i = 0; i < n; i++) {
-      const c = 40 * Math.min(8, (i % row ? size(i - 1) : 0) + (i % row > 1 ? size(i - 2) : 0) + (i < row ? 0 : size(i - row)));
       let m = 0;
-      if (!bit(p, c)) {
-        const minus = bit(p, c + 2);
-        for (m = 1; bit(p, c + 2 + 2 * m);) m++;
+      if (!bit(p, 0)) {
+        const minus = bit(p, 2);
+        for (m = 1; bit(p, 2 + 2 * m);) m++;
         if (minus) m = -m;
       }
       for (let j = 0; j < fine; j++) m = 2 * m + even();
@@ -98,7 +96,7 @@ function paint(strokes) {
 // Every layer with weights is a convolution, either from all channels to all (groups 1) or every channel for itself.
 // About half of the numbers between the layers are zero, so the first kind adds up only what the others bring, four at a time.
 function layer(read, c, [, outs, k = 1, stride = 1, groups = 1, pad = k >> 1]) {
-  const row = c / groups * k * k, middle = read(1, 1)[0], size = read(outs, outs), bias = read(outs, outs), w = read(outs * row, row);
+  const row = c / groups * k * k, middle = read(1)[0], size = read(outs), bias = read(outs), w = read(outs * row);
   const by = new Float64Array(outs * row);                    // by[tap][out]; a tap is a place under the kernel and, with groups 1, a channel there
   for (let o = 0; o < outs; o++) for (let j = 0; j < row; j++) {
     const tap = groups > 1 ? j : j % (k * k) * c + (j / (k * k) | 0);
