@@ -1,4 +1,4 @@
-"""Do the libraries give the same answers?  python tests/same.py drawings.jsonl [how many] [js|rust ...]
+"""Do the libraries give the same answers?  python tests/same.py drawings.jsonl [zh|zh-tw|ja] [how many] [js|rust ...]
 
 drawings.jsonl: one {"char": "千", "strokes": [...]} per line, as demo/collect.html saves it or benchmark/ink.py prints it."""
 import json
@@ -11,15 +11,18 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 from hanjink import Recognizer  # noqa: E402
 
-reader = Recognizer("zh", ROOT / "models")
-drawings = [d for d in map(json.loads, open(sys.argv[1], encoding="utf-8")) if d["char"] in reader.index]
+file, *rest = sys.argv[1:]
+script = rest.pop(0) if rest and rest[0] in ("zh", "zh-tw", "ja") else "zh"
+many = int(rest.pop(0)) if rest and rest[0].isdigit() else 200
+reader = Recognizer(script, ROOT / "models")
+drawings = [d for d in map(json.loads, open(file, encoding="utf-8")) if d["char"] in reader.index]
 random.seed(1)
-drawings = random.sample(drawings, min(int(sys.argv[2]) if len(sys.argv) > 2 else 200, len(drawings)))
+drawings = random.sample(drawings, min(many, len(drawings)))
 for d in drawings:  # against its own character, against another one, and with a stroke missing
     d["against"] = [d["char"], reader.recognize(d["strokes"], 2)[1][0]]
-others = {"js": ["node", str(ROOT / "tests" / "same.mjs")], "rust": ["cargo", "run", "--release", "-q", "--manifest-path", str(ROOT / "rust" / "Cargo.toml"), "--example", "same"]}
+others = {"js": ["node", str(ROOT / "tests" / "same.mjs"), script], "rust": ["cargo", "run", "--release", "-q", "--manifest-path", str(ROOT / "rust" / "Cargo.toml"), "--example", "same", "--", script]}
 lines = "\n".join(json.dumps(d) for d in drawings)
-running = {k: subprocess.Popen(others[k], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8") for k in sys.argv[3:] or others}
+running = {k: subprocess.Popen(others[k], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8") for k in rest or others}
 mine = [(reader.recognize(d["strokes"]), [[reader.check(s, c) for c in d["against"]] for s in (d["strokes"], d["strokes"][1:])]) for d in drawings]
 bad = 0
 for name, process in running.items():

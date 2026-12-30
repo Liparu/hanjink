@@ -22,6 +22,10 @@ def drawings(name, part=0, parts=1):
         for i in every[part::parts]:
             yield i.char, i.id, None, i.strokes, []
         return
+    if name == "traditional":
+        for i in list(ink.traditional())[part::parts]:
+            yield i.char, i.id, None, i.strokes, []
+        return
     want = defaultdict(set)
     if name == "samples":
         for id_, _ in table("recognize"):

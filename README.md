@@ -2,14 +2,22 @@
 
 [中文](README.zh.md) · [日本語](README.ja.md)
 
-Reads one handwritten Chinese character from its pen strokes, and checks whether a drawing really is the character it should be. It runs in the browser, in Node, in Python and in Rust, without a server: a 19 MB model and a small library on top of ONNX Runtime (in a web page another 15 MB, 4 MB compressed; the Rust one needs no runtime).
+Reads one handwritten Chinese or Japanese character from its pen strokes, and checks whether a drawing really is the character it should be. It runs in the browser, in Node, in Python and in Rust, without a server: a model of 17 to 23 MB for each script and a small library on top of ONNX Runtime (in a web page another 15 MB, 4 MB compressed; the Rust one needs no runtime).
 
 ![A handwritten 千 with the list of what it may be, checked against 干](docs/demo.png)
 
 - **Recognize:** strokes in, a ranked list of characters out.
 - **Check:** strokes and the expected character in, a verdict out: it passes, *looks like 千*, or *something is missing*. Where two characters are written nearly alike, both may pass, and the verdict names the more probable one. The whole drawing is judged at once, so the order, the number and the direction of the strokes play no part. (To teach stroke order, use [Hanzi Writer](https://hanziwriter.org), which checks stroke by stroke.)
 
-It knows 7,220 simplified characters. Traditional and Japanese are in training.
+| script | knows | model |
+|---|---|---|
+| `zh` simplified Chinese | 7,220 characters | 19 MB |
+| `zh-tw` traditional Chinese | 13,074 characters | 23 MB |
+| `ja` Japanese | 3,237 kanji and 177 kana | 17 MB |
+
+The examples below use `zh`; put `zh-tw` or `ja` in its place for the others. What they cannot do is under [Traditional and Japanese](#traditional-and-japanese).
+
+**In a single file:** [hanjink mini](mini/README.md) is one web page of 0.9 MB, model included, that suggests simplified characters without a server, a network or a library. It reads less surely than the full model and does not check.
 
 The name is hanzi + kanji + ink.
 
@@ -31,7 +39,7 @@ Copy `js/`, `models/`, `demo/ort/` (ONNX Runtime Web) and `demo/pad.js` to your 
   const zh = await load('zh', { models: './models/' });
 
   const pad = new Pad(document.getElementById('pad'), async () => {        // after every stroke
-    const found = await zh.recognize(pad.strokes);                         // [{ char: '千', probability: 0.75 }, ...]
+    const found = await zh.recognize(pad.strokes);                         // [{ char: '千', probability: 0.89 }, ...]
     const verdict = await zh.check(pad.strokes, '千');                      // { ok: true, reason: null, looksLike: null, ... }
     document.getElementById('found').textContent = found.map(f => f.char).join(' ');
     document.getElementById('verdict').textContent = JSON.stringify(verdict);
@@ -59,7 +67,7 @@ pip install .
 import hanjink
 
 strokes = [[(82, 18), (60, 30), (34, 38)], [(18, 52), (50, 50), (88, 47)], [(52, 34), (52, 60), (51, 92)]]
-hanjink.recognize(strokes, "zh")      # [('千', 0.75), ('干', 0.14), ...]
+hanjink.recognize(strokes, "zh")      # [('千', 0.89), ('干', 0.04), ...]
 hanjink.check(strokes, "千", "zh")    # {'ok': True, 'reason': None, 'looks_like': None, ...}
 ```
 
@@ -78,7 +86,7 @@ fn main() -> Result<(), hanjink::Error> {
         vec![[18.0, 52.0], [50.0, 50.0], [88.0, 47.0]],
         vec![[52.0, 34.0], [52.0, 60.0], [51.0, 92.0]],
     ];
-    println!("{:?}", zh.recognize(&strokes, 10, None)?);   // [('千', 0.75), ('干', 0.14), ...]
+    println!("{:?}", zh.recognize(&strokes, 10, None)?);   // [('千', 0.89), ('干', 0.04), ...]
     println!("{:?}", zh.check(&strokes, '千', 2)?);         // Verdict { ok: Some(true), reason: None, ... }
     Ok(())
 }
@@ -92,8 +100,8 @@ It is pure Rust and also compiles for Android, Windows and WebAssembly. `Recogni
 
 | `ok` | `reason` | meaning |
 |---|---|---|
-| `true` | – | It passes. If `looksLike` (Python, Rust: `looks_like`) names a character, that one is even more probable: the drawing can be read either way. The 千 above also passes as 干, with `looksLike` 千. |
-| `false` | `other` | It looks like the character in `looksLike`. A forgotten stroke often ends here, because it makes another character: 王 without one is 土 or 三. |
+| `true` | – | It passes. If `looksLike` (Python, Rust: `looks_like`) names a character, that one is even more probable: the drawing can be read either way. |
+| `false` | `other` | It looks like the character in `looksLike`: the 千 above does not pass as 干. A forgotten stroke often ends here, because it makes another character: 王 without one is 土 or 三. |
 | `false` | `incomplete` | Something is missing or out of place. `looksLike` may name a character that is more probable. |
 | `false` | `empty` | Nothing is written. |
 | `null` (Python, Rust: `None`) | `unknown` | The model does not know the expected character, or it is not a single character. |
@@ -110,19 +118,49 @@ An empty drawing gives an empty list.
 
 ## How well it reads
 
-224,590 characters written quickly with a pen by 60 people of whom this model has seen nothing (the ICDAR 2013 competition set; what the other two learned from is not known), and about 20,000 checks on a part of them, in per cent:
+224,590 drawings of 3,755 common characters, written quickly with a pen by 60 people (the ICDAR 2013 competition set), and about 20,000 checks on a part of them. Every program chooses from the same 3,755 characters in the first two columns. In per cent:
 
-| | right one first | among the first ten | a look-alike noticed | a missing stroke noticed | right drawings questioned by mistake |
+| | right one first | among the first five | a look-alike noticed | a missing stroke noticed | right drawings questioned by mistake |
 |---|---:|---:|---:|---:|---:|
-| **hanjink**, `check` with `strictness` 5 | 96.6 | 99.8 | 94.2 | 84.3 | 3.6 |
-| [Google ML Kit Digital Ink](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | 96.8 | 99.8 | 96.9 | 36.1 | 3.3 |
-| [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 77.8 | 95.5 | 94.2 | 58.7 | 21.7 |
+| **hanjink**, `check` with `strictness` 5 | 97.4 | 99.7 | 96.0 | 89.7 | 4.4 |
+| [Google ML Kit Digital Ink](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | 97.1 | 99.7 | 96.9 | 36.1 | 3.3 |
+| [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 79.1 | 94.0 | 94.0 | 58.4 | 21.1 |
 
-Google's recognizer finds the right character slightly more often, by 0.2 points. It runs only inside Android and iOS apps. Google's and PaddlePaddle's programs only recognize; in the last three columns they question a drawing whenever the expected character is not their first guess. With the default `strictness` 2, hanjink questions 1.5 % of right drawings and notices 87.7 % of the look-alikes and 73.2 % of the missing strokes.
+**Against Google:** hanjink puts the right character first in 97.41 %, Google ML Kit in 97.09 % (+0.32 points; 0.17 to 0.51 over the 60 writers); no clear winner among the first five. ML Kit 19.0.0, with the model downloaded on 29 December 2026, ran in an emulator without time stamps or a writing area; Google says that the writing area can improve accuracy. Our training drawings come from the same laboratory and kind of pen, but from other people; what Google learned from is unknown. An earlier network of ours was measured on this set first and did not win. Published research networks reach 97.55 %, and 97.91 % when they adapt to the writer. Google's program runs only inside Android and iOS apps.
+
+Google's and PaddlePaddle's programs only recognize; in the last three columns they question a drawing whenever the expected character is not their first guess. With the default `strictness` 2, hanjink questions 1.8 % of right drawings and notices 92.0 % of the look-alikes and 81.7 % of the missing strokes.
 
 How it was measured, the other engines and what these numbers do not say: [benchmark/](benchmark/README.md). After one small download you can recount every table with one command.
 
-**Not measured:** fingers and mice, and the handwriting of learners. The missing strokes were taken away from complete drawings, not left out by people. Characters that people write alike when they write fast (己 and 已, 请 and 清) stay hard. Seven rare characters (飏 袴 飖 䯄 嚱 䝙 㧑) were put together from parts of real handwriting; nobody's own writing of them was available.
+### Traditional and Japanese
+
+Measured by this project on writing that did not teach the models, with the default `strictness` 2, in per cent:
+
+| | drawings | right one first | among the first ten | a look-alike noticed | a missing stroke noticed | right drawings questioned by mistake |
+|---|---:|---:|---:|---:|---:|---:|
+| traditional, common characters, pen | 171,330 | 97.9 | 99.8 | 95 | 80 | 1.4 |
+| traditional, rare characters, pen | 32,249 | 98.1 | 99.7 | – | 78 | 1.3 |
+| traditional, common characters, from pictures | 27,660 | 99.4 | 100.0 | 99 | 70 | 1.3 |
+| traditional, rare characters, from pictures | 37,398 | 97.5 | 99.8 | – | 63 | 1.4 |
+| kanji, pen, Chinese writers | 117,898 | 98.2 | 99.8 | 96 | 84 | 1.5 |
+| kanji, written neatly | 3,907 | 99.7 | 99.9 | 98 | 89 | 0.6 |
+| hiragana, 17 people | 782 | 97.6 | 99.9 | 100 | 94 | 6.0 |
+| katakana, 17 people | 765 | 90.1 | 98.6 | 96 | 92 | 9.8 |
+
+(– means that there were too few such drawings.)
+
+What they cannot do:
+
+- **Katakana is the weak point.** [LT8](https://huggingface.co/LT8/japanese-handwriting-onnx) reads it better: 92.8 % first on the same drawings. ソ and ン, コ and ユ get mixed up, and many kana are read as a kanji of nearly the same shape. Where you expect kana, let the program choose only from kana (`only`, see [Options](#options)); it then has 91.5 % in katakana.
+- **`check` is hard on kana:** by default it questions 6 % of right hiragana and 10 % of right katakana.
+- **Large and small kana, and characters such as ロ and 口,** look the same in a single drawing. The list shows both, the more common one first.
+- **9,047 of the 13,074 traditional characters were learned only from pictures of handwriting.** A program traced the strokes, and nobody knows who wrote them, so the same person may be in the training and in the test: the numbers "from pictures" are better than they should be.
+- **The pen drawings of traditional characters** come from the same collections as the simplified ones, so they cover only characters that both scripts write the same way.
+- **Few Japanese people wrote for the Japanese model.** Most kanji were learned and measured on Chinese writers; 500 kanji were put together from parts of handwriting, and 153 characters come from fonts.
+
+### What was not measured
+
+Fingers and mice, and, except for 250 kanji by one person, the handwriting of learners. The missing strokes were taken away from complete drawings, not left out by people. Characters that people write alike when they write fast (己 and 已, 请 and 清) stay hard. Seven rare simplified characters (飏 袴 飖 䯄 嚱 䝙 㧑) were put together from parts of real handwriting; nobody's own writing of them was available.
 
 ## Try it
 
@@ -151,8 +189,8 @@ The file is text with one drawing a line, as JSON:
 
 ## How it works
 
-The model draws the strokes as smooth lines into a 64 × 64 picture and a small convolutional network reads it. One output scores every character, a second one says how surely the drawing is the whole expected character. The two kinds of mistakes have separate thresholds, set on writers who took no part in training or in the test. The file format is described in [models/](models/README.md).
+The model draws the strokes as smooth lines into a 64 × 64 picture and a small convolutional network reads it. One output scores every character, a second one says how surely the drawing is the whole expected character. The two kinds of mistakes have separate thresholds, set on drawings that took no part in training or in the test. The file format is described in [models/](models/README.md).
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). **The models are for non-commercial use only** (CC BY-NC-SA 4.0), because the handwriting they learned from is: [models/](models/README.md).
+The code is under the [MIT licence](LICENSE). **The models are for non-commercial use only** (CC BY-NC-SA 4.0), because the handwriting they learned from is: [models/](models/README.md). The same terms hold for the drawings in `benchmark/samples/traditional-pictures.jsonl.gz`.

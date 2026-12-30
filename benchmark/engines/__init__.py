@@ -10,12 +10,32 @@ DATA = HERE / "data"
 LEVEL1 = {bytes((r, c)).decode("gb2312") for r in range(0xB0, 0xD8) for c in range(0xA1, 0xFF) if not (r == 0xD7 and c > 0xF9)}  # the 3,755 characters of the test
 
 
+def chinese(c):
+    """whether it is a Chinese character; letters, digits, signs, kana and loose radicals (⺮) are left out of every answer in the Chinese tables"""
+    return "\u3400" <= c <= "\u9fff" or "\uf900" <= c <= "\ufaff" or c >= "\U00020000"
+
+
 def variants():
     """simplified character -> its traditional forms (OpenCC); reading one of them counts as right for every engine"""
     out = {}
     for line in (DATA / "opencc" / "STCharacters.txt").read_text(encoding="utf-8").splitlines():
         a, _, b = line.partition("\t")
         out[a] = set(b.split())
+    return out
+
+
+def variants_tw():
+    """character -> its other forms, simplified ones included (OpenCC), and the characters drawn the same way; reading one of them counts as right"""
+    groups = ["日曰", "朓脁", "朐胊", "胄冑", "朏胐", "脧朘", "棟楝", "痲痳", "喦嵒", "壿墫"]
+    for name in ("STCharacters", "TWVariants", "HKVariants"):
+        for line in (DATA / "opencc" / f"{name}.txt").read_text(encoding="utf-8").splitlines():
+            if line and not line.startswith("#"):
+                a, _, b = line.partition("\t")
+                groups += [a + c for c in b.split()]
+    out = {}
+    for g in groups:
+        for c in g:
+            out.setdefault(c, set()).update(set(g) - {c})
     return out
 
 
@@ -43,8 +63,15 @@ class Dense(Engine):
             self._last = strokes, np.asarray(self.scores(strokes), np.float64)
         return self._last[1]
 
+    def _scores_of_characters(self, strokes):
+        if self.script == "ja":
+            return self._scores(strokes)
+        if not hasattr(self, "_chinese"):
+            self._chinese = np.array([chinese(c) for c in self.chars])
+        return np.where(self._chinese, self._scores(strokes), -np.inf)
+
     def candidates(self, strokes, only=None):
-        s = self._scores(strokes)
+        s = self._scores_of_characters(strokes)
         if only is not None:
             if getattr(self, "_mask", (None,))[0] is not only:
                 self._mask = only, np.array([c in only for c in self.chars])
@@ -54,7 +81,7 @@ class Dense(Engine):
     def judge(self, strokes, expected, same):
         if not hasattr(self, "index"):
             self.index = {c: i for i, c in enumerate(self.chars)}
-        s, own = self._scores(strokes), [self.index[c] for c in same if c in self.index]
+        s, own = self._scores_of_characters(strokes), [self.index[c] for c in same if c in self.index]
         if not own:
             return None
         rest = s.copy()
@@ -71,7 +98,7 @@ class Listed(Engine):
 
     def _all(self, strokes):
         if self.last[0] is not strokes:
-            self.last = strokes, self.all(strokes)
+            self.last = strokes, [(c, s) for c, s in self.all(strokes) if self.script == "ja" or chinese(c)]
         return self.last[1]
 
     def candidates(self, strokes, only=None):

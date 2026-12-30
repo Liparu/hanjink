@@ -19,7 +19,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from engines import variants  # noqa: E402
+from engines import variants, variants_tw  # noqa: E402
 from tasks import ALIKE, table  # noqa: E402
 
 # key: worker, title, where it comes from
@@ -30,6 +30,14 @@ CHINESE = {
     "hanzilookup-mmah": ("hanzilookup:Engine", "HanziLookupJS, data `mmah`", "https://github.com/gugray/HanziLookupJS"),
     "hanzilookup-orig": ("hanzilookup:Orig", "HanziLookupJS, data `orig`", "https://github.com/gugray/HanziLookupJS"),
     "cnn_chinese_hw": ("mcyph:Engine", "cnn_chinese_hw", "https://github.com/mcyph/cnn_chinese_hw"),
+}
+TRADITIONAL = {
+    "hanjink-zh-tw": ("hanjink:Traditional", "**hanjink** (this repository)", ""),
+    "mlkit-tw": (None, "Google ML Kit Digital Ink, zh-Hani-TW", CHINESE["mlkit"][2]),
+    "mlkit-tw-area": (None, "the same, told the size of the writing area", ""),
+    "mlkit-hk": (None, "Google ML Kit Digital Ink, zh-Hani-HK", CHINESE["mlkit"][2]),
+    "mlkit-hk-area": (None, "the same, told the size of the writing area", ""),
+    "ppocr-tw": ("ppocr:Engine", "PP-OCRv6 medium", CHINESE["ppocr"][2]),
 }
 JAPANESE = {
     "hanjink-ja": ("hanjink:Japanese", "**hanjink** (this repository)", ""),
@@ -46,7 +54,7 @@ def store(name, key):
 def answer(name, key, worker, jobs):
     work = HERE / "work" / name / key
     work.mkdir(parents=True, exist_ok=True)
-    parts = 60 if name != "japanese" else 4
+    parts = 60 if name in ("samples", "all") else 4
     files = [work / f"{i}.jsonl" for i in range(parts)]
 
     def one(i):
@@ -105,8 +113,8 @@ def link(title, where):
 
 
 def recognition(name, labels, engines, same):
-    """first, in five, in ten: over all characters of an engine, and with the choice limited to the 3,755 of the test"""
-    out = [line(["Engine", "first", "in 5", "in 10", "first of 3,755", "in 5", "in 10", "worst / median / best writer", "ms"]), line(["---"] + ["---:"] * 8)]
+    """first, in five, in ten: with the choice limited to the 3,755 characters of the test, and over all characters of an engine"""
+    out = [line(["Engine", "first of 3,755", "in 5", "in 10", "worst / median / best writer", "first of all it knows", "in 5", "in 10", "ms"]), line(["---"] + ["---:"] * 8)]
     for key, (_, title, where) in engines.items():
         if not store(name, key).exists():
             continue
@@ -116,29 +124,30 @@ def recognition(name, labels, engines, same):
         else:
             ms, a = load(name, key)
             places = [[place(a[id_, None][column], {c} | same.get(c, set())) for id_, c in labels] for column in (2, 3)]
-        cells, writers = [], defaultdict(list)
-        for column, p in zip((2, 3), places):
-            p = np.array(p)
-            cells += [percent((p < k).mean()) for k in (1, 5, 10)]
-            if column == 3:
-                for (id_, _), x in zip(labels, p):
-                    writers[id_.split("/")[0]].append(x < 1)
+        every, limited = ([percent((np.array(p) < k).mean()) for k in (1, 5, 10)] for p in places)
+        writers = defaultdict(list)
+        for (id_, _), x in zip(labels, places[1]):
+            writers[id_.split("/")[0]].append(x < 1)
         w = sorted(np.mean(v) for v in writers.values())
-        out.append(line([link(title, where), *cells, f"{percent(w[0])} / {percent(w[len(w) // 2])} / {percent(w[-1])}", f"{ms:.0f}" if ms else "–"]))
+        out.append(line([link(title, where), *limited, f"{percent(w[0])} / {percent(w[len(w) // 2])} / {percent(w[-1])}", *every, f"{ms:.0f}" if ms else "–"]))
     return out
 
 
 def lead(labels):
-    """how far two engines are apart in the first place on the whole set, and how much that depends on who happened to write"""
+    """how far two engines are apart on the whole set with the choice limited to the 3,755, and how much that depends on who happened to write"""
     if not all(store("all", k).exists() for k in ("hanjink", "mlkit")):
         return []
-    a, b = (np.array([c == "0" for c in gzip.decompress(store("all", k).read_bytes()).decode().split("\n")[1]]) for k in ("hanjink", "mlkit"))
+    a, b = (np.array([99 if c == "-" else int(c) for c in gzip.decompress(store("all", k).read_bytes()).decode().split("\n")[2]]) for k in ("hanjink", "mlkit"))
     writer = np.unique([i.split("/")[0] for i, _ in labels], return_inverse=True)[1]
-    gain, many = np.bincount(writer, a * 1.0 - b), np.bincount(writer)
-    pick = np.random.default_rng(1).integers(0, len(many), (10000, len(many)))
-    low, high = np.percentile(100 * gain[pick].sum(1) / many[pick].sum(1), (2.5, 97.5))
-    return ["", f"First place, hanjink minus Google ML Kit: {100 * gain.sum() / many.sum():+.2f} points; 95 % range over the writers {low:+.2f} to {high:+.2f}; "
-                f"hanjink ahead with {(gain > 0).sum()} writers, Google with {(gain < 0).sum()}."]
+    many = np.bincount(writer)
+    pick = np.random.default_rng(1).integers(0, len(many), (200000, len(many)))
+    out = ["", "With the choice limited to the 3,755 characters, hanjink against Google ML Kit:", "",
+           line(["", "hanjink", "Google", "difference in points", "95% writer-bootstrap confidence interval", "writers with whom hanjink / Google is ahead"]), line(["---"] + ["---:"] * 5)]
+    for title, k in (("first", 1), ("in 5", 5)):
+        gain = np.bincount(writer, (a < k) * 1.0 - (b < k))
+        low, high = np.percentile(100 * gain[pick].sum(1) / many[pick].sum(1), (2.5, 97.5))
+        out.append(line([title, f"{100 * (a < k).mean():.2f}", f"{100 * (b < k).mean():.2f}", f"{100 * gain.sum() / many.sum():+.2f}", f"{low:+.2f} to {high:+.2f}", f"{(gain > 0).sum()} / {(gain < 0).sum()}"]))
+    return out
 
 
 def checking(engines, same):
@@ -179,8 +188,9 @@ def checking(engines, same):
 def japanese(engines):
     labels = defaultdict(list)
     for s, id_, char in table("japanese"):
-        labels[s].append((id_, char))
-    out = [line(["Engine", "kanji, native writer (250): first", "in 5", "kanji, learner (250): first", "in 5", "kana, 5 writers (%d): first" % len(labels["kana"]), "in 5", "ms"]), line(["---"] + ["---:"] * 7)]
+        labels[id_.split("/")[1][:8] if s == "kana" else s].append((id_, char))
+    title = {"native": "kanji, one native writer", "learner": "kanji, one learner", "hiragana": "hiragana, 5 people", "katakana": "katakana, 5 people"}
+    out = [line(["Engine", *(h for s in labels for h in (f"{title[s]} ({len(labels[s])}): first", "in 5")), "ms"]), line(["---"] + ["---:"] * (2 * len(labels) + 1))]
     for key, (_, title, where) in engines.items():
         ms, a = load("japanese", key)
         if not a:
@@ -193,18 +203,33 @@ def japanese(engines):
     return out if len(out) > 2 else []
 
 
+def traditional(engines):
+    labels, same = {k: [] for k in ("pen", "pictures, common characters", "pictures, rare characters")}, variants_tw()
+    rare = set(json.loads((HERE.parent / "models" / "zh-tw.json").read_text(encoding="utf-8"))["rare"])
+    for s, id_, char in table("traditional"):
+        labels["pen" if s == "pen" else "pictures, rare characters" if char in rare else "pictures, common characters"].append((id_, char))
+    out = [line(["Engine", *(h for s, v in labels.items() for h in (f"{s} ({len(v):,}): first", "in 5")), "ms"]), line(["---"] + ["---:"] * (2 * len(labels) + 1))]
+    for key, (_, title, where) in engines.items():
+        ms, a = load("traditional", key)
+        if a:
+            cells = []
+            for v in labels.values():
+                p = np.array([place(a[id_, None][2], {c} | same.get(c, set())) for id_, c in v])
+                cells += [percent((p < k).mean()) for k in (1, 5)]
+            out.append(line([link(title, where), *cells, f"{ms:.0f}" if ms else "–"]))
+    return out if len(out) > 2 else []
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("--fresh", nargs="*", metavar="ENGINE", help="let the engines answer again: " + ", ".join(k for k, v in {**CHINESE, **JAPANESE}.items() if v[0]))
+    a.add_argument("--fresh", nargs="*", metavar="ENGINE", help="let the engines answer again: " + ", ".join(k for k, v in {**CHINESE, **TRADITIONAL, **JAPANESE}.items() if v[0]))
     a.add_argument("--set", choices=["samples", "all"], default="samples")
     a.add_argument("--jobs", type=int, default=4)
     a = a.parse_args()
     if a.fresh is not None:
-        every = {k: v[0] for k, v in {**CHINESE, **JAPANESE}.items() if v[0]}  # Google's answers come from a phone: mlkit/README.md
+        every = {k: v[0] for k, v in {**CHINESE, **TRADITIONAL, **JAPANESE}.items() if v[0]}  # Google's answers come from a phone: mlkit/README.md
         for key in a.fresh or every:
-            if key == "hanjink-ja" and not (HERE.parent / "models" / "ja.onnx").exists():
-                continue
-            answer("japanese" if key in JAPANESE else a.set, key, every[key], a.jobs)
+            answer("japanese" if key in JAPANESE else "traditional" if key in TRADITIONAL else a.set, key, every[key], a.jobs)
             print("answered:", key, file=sys.stderr, flush=True)
     same = variants()
     out = ["# Results", "", "Made by `python benchmark/run.py`. How it is measured and what the numbers do not say: [README.md](README.md). All numbers but the times are per cent.", "",
@@ -216,6 +241,9 @@ def main():
     out += ["", "## Checking a character against the one it should be", "", f"{kinds.count('right'):,} right drawings, {kinds.count('swap'):,} drawings of a look-alike (未 for 末), {kinds.count('missing'):,} right drawings with one stroke taken away.", "",
             "By the ranked list alone, for every engine the same way:", "", *simple, "", "By the lead of the expected character over the best other one, for engines that give scores; the threshold is set so that this share of right drawings is questioned:", "", *curve,
             "", "`check` as it ships, with both of its thresholds, which were chosen on other writers:", "", *own]
+    tw = traditional(TRADITIONAL)
+    if tw:
+        out += ["", "## Traditional characters", "", *tw]
     ja = japanese(JAPANESE)
     if ja:
         out += ["", "## Japanese", "", *ja]

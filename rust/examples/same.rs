@@ -5,7 +5,7 @@ use hanjink::{Error, Recognizer};
 use serde_json::{json, Value};
 
 fn main() -> Result<(), Error> {
-    let reader = Recognizer::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../models"), "zh")?;
+    let reader = Recognizer::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../models"), &std::env::args().nth(1).unwrap_or("zh".into()))?;
     for line in std::io::stdin().lock().lines() {
         let d: Value = serde_json::from_str(&line?)?;
         let strokes: Vec<Vec<Vec<f64>>> = serde_json::from_value(d["strokes"].clone())?;

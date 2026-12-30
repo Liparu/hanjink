@@ -1,6 +1,6 @@
 """Strokes for the phone, and its answers back into the form of the other engines.
 
-    python convert.py out samples ink.jsonl              # or: japanese, all
+    python convert.py out samples ink.jsonl              # or: japanese, traditional, all
     python convert.py in samples mlkit answers.jsonl     # writes ../answers/samples/mlkit.jsonl.gz
 """
 import gzip
@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from engines import LEVEL1, variants  # noqa: E402
+from engines import LEVEL1, chinese, variants  # noqa: E402
 from tasks import drawings  # noqa: E402
 
 way, name, *rest = sys.argv[1:]
@@ -25,9 +25,11 @@ else:
     for line in open(file, encoding="utf-8"):
         (id_, dropped), found, ms = json.loads(line)
         took.append(ms)
+        if name != "japanese":
+            found = [(t, s) for t, s in found if len(t) == 1 and chinese(t)]
         one = list(dict.fromkeys(t for t, _ in found if len(t) == 1))  # answers of several characters are left out, which only helps the engine
         row = [id_, dropped, "".join(one[:10])]
-        if name != "japanese":
+        if name in ("samples", "all"):
             row.append("".join([c for c in one if c in LEVEL1][:10]))
             if expected[id_, dropped]:
                 score = {}

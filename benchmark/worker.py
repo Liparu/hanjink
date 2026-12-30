@@ -21,7 +21,7 @@ for char, id_, dropped, strokes, expected in drawings(name, part, parts):
     top = reader.candidates(strokes)
     took.append(time.perf_counter() - t)
     row = [id_, dropped, "".join(c for c, _ in top)]
-    if name != "japanese":
+    if name in ("samples", "all"):
         row.append("".join(c for c, _ in reader.candidates(strokes, LEVEL1)))
         if expected:
             row.append({e: rounded(reader.judge(strokes, e, {e} | same.get(e, set()))) for e in expected})

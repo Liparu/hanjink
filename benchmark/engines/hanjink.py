@@ -28,6 +28,13 @@ class Engine(Dense):
         return [*found[1:], {s: own._reason(expected, *found, s) for s in (1, 2, 5)}]
 
 
+class Traditional(Engine):
+    title = "hanjink zh-tw"
+
+    def __init__(self):
+        super().__init__("zh-tw")
+
+
 class Japanese(Engine):
     title = "hanjink ja"
 

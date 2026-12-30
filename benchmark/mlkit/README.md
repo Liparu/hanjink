@@ -12,3 +12,5 @@ adb logcat -s inkbench                                    # until DONE
 adb shell run-as org.inkbench cat files/answers.jsonl > answers.jsonl
 python convert.py in samples mlkit answers.jsonl
 ```
+
+The stored answers were made this way on 29 December 2026 with ML Kit 19.0.0 in an emulator: strokes in the order they were written, no time stamps, no preceding text, no writing area. `--ez area true` tells ML Kit the size of the writing area too: a square with its side equal to the drawing's longer one.

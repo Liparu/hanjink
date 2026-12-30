@@ -7,7 +7,7 @@
 //!     vec![[18.0, 52.0], [50.0, 50.0], [88.0, 47.0]],
 //!     vec![[52.0, 34.0], [52.0, 60.0], [51.0, 92.0]],
 //! ];
-//! let found = zh.recognize(&strokes, 10, None)?; // [('千', 0.75), ('干', 0.14), ...]
+//! let found = zh.recognize(&strokes, 10, None)?; // [('千', 0.89), ('干', 0.04), ...]
 //! let verdict = zh.check(&strokes, '千', 2)?;    // verdict.ok == Some(true)
 //! # Ok::<(), hanjink::Error>(())
 //! ```
