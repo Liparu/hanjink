@@ -18,7 +18,7 @@ echo '[[[10, 30], [90, 25]], [[50, 5], [45, 95]]]' | python kana.py
 
 ## How often it is right
 
-Measured on Omniglot, single kana by 17 people whose writing the network never saw, drawn stroke by stroke on a web page. The large network of this project (19 MB, needs ONNX Runtime) reads the same drawings.
+Measured on Omniglot, single kana by 17 people whose writing the network never saw, drawn stroke by stroke on a web page. The large network it learned from (17 MB, needs ONNX Runtime, not published yet) reads the same drawings.
 
 | | drawings | first | in the first 3 | first, ヘ and へ, リ and り as one | first, only this kana |
 | --- | ---: | ---: | ---: | ---: | ---: |
