@@ -84,6 +84,8 @@ const reader = (() => {
     return ({ data: [id, strokes, about, weights] }) => {
       if (about) { read = network(about.steps, weights); chars = characters(about.rest); rare = about.rare || 0; return; }
       const score = read(strokes).map((s, i) => (i < 3755 ? s : s - rare));       // the first 3,755 of the standard are the common ones
+      const sun = chars.indexOf('日'), say = chars.indexOf('曰');               // drawn the same way: the better score goes to the common one
+      if (score[say] > score[sun]) [score[sun], score[say]] = [score[say], score[sun]];
       const best = [];
       for (let k = 0; k < 10; k++) { let m = 0; for (let i = 1; i < score.length; i++) if (score[i] > score[m]) m = i; best.push(chars[m]); score[m] = -Infinity; }
       reply([id, best]);
