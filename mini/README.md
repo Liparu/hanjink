@@ -4,9 +4,21 @@
 
 The file is the whole program, model included. It loads nothing, sends nothing and uses no library, so it works from a disk, without a server and without a network.
 
+## Opening it
+
+- **On a computer:** save the file and double-click it.
+- **On Android:** save the file, open *Files*, then *Downloads*, and tap `hanjink-mini.html`. When the phone asks what to open it with, choose Chrome. The other choice, *HTML Viewer*, only shows the page and does not run it.
+
 It only suggests. Whether a drawing is a given character, whole and correct, is a question for the [full model](../README.md).
 
-<!-- RESULTS -->
+## How well it reads
+
+| the same drawings, per cent | right one first | among the first ten |
+|---|---:|---:|
+| **hanjink mini** | not measured yet | not measured yet |
+| hanjink, the full model | not measured yet | not measured yet |
+
+**Tried:** Chromium and Firefox on Linux, and Chrome 109 on Android 13 in an emulator, all of them without a network. **Not tried:** Safari, iPhones, and a real phone.
 
 ## How it works
 
