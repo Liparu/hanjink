@@ -19,6 +19,8 @@ The examples below use `zh`; put `zh-tw` or `ja` in its place for the others. Wh
 
 **In a single file:** [hanjink mini](mini/README.md) is one web page of 0.9 MB, model included, that suggests simplified characters without a server, a network or a library. It reads less surely than the full model and does not check.
 
+Only kana? [kana/](kana/README.md) reads them with a single 27 kB Python file.
+
 The name is hanzi + kanji + ink.
 
 ## In a web page
