@@ -49,6 +49,7 @@ With answers limited to the set's 3,755 characters, hanjink puts the right one f
 ## Traditional and Japanese beside Google
 
 - **Traditional, with a pen:** hanjink puts the right character first in 97.9 %, Google in 97.0 % (0.9 points more, interval over the 120 writers 0.3 to 1.5); among the first five there is no clear winner. These are only characters that both scripts write the same way. Google's settings for Taiwan and for Hong Kong gave the same first answer for every one of these drawings.
+- **Traditional, from pictures: not a test of Google.** It puts the right character first in 8 % of the common ones, because a program made up the order and the direction of these strokes and Google's recognizer depends on both. We tried it on the 3,000 pen drawings: with the strokes in random order and about half of them turned round, Google fell from 97.0 to 6.5 %; hanjink, which looks at neither, stayed at 97.9 %. How much an ordinary mistake in the order costs was not measured.
 - **Japanese:** kanji are read about equally well; of the kana of five people hanjink reads more (99.1 and 80.4 % of hiragana, 88.0 and 47.1 % of katakana). The size of the writing area did not help Google here either.
 
 ## What the numbers do not say
@@ -56,7 +57,7 @@ With answers limited to the set's 3,755 characters, hanjink puts the right one f
 - The competition writers wrote with a pen on paper that recorded the strokes, quickly and often joining them; half of the drawings have at least five strokes fewer than the printed form. Engines that compare stroke by stroke in the written order (HanziLookupJS, cnn_chinese_hw) are made for careful writing and do far better there: HanziLookupJS found 60 % of the 250 careful kanji at once.
 - Nobody measured a finger or a mouse.
 - The missing strokes are artificial: taken away from complete drawings.
-- **The writers of the traditional pictures are not named,** so the same people may have written what hanjink learned from. Its result on them is better than it should be. The strokes were traced by a program, so their order and direction are not those of the hand; hanjink ignores both, but a recognizer that uses them is at a disadvantage.
+- **The writers of the traditional pictures are not named,** so the same people may have written what hanjink learned from. Its result on them is better than it should be. The strokes were traced by a program, so their order and direction are not those of the hand; hanjink ignores both, but a recognizer that uses them, such as Google's, cannot show there what it can do.
 - The Japanese sets are small and careful: one native writer, one learner, and five people who copied kana. On more people (17 of Omniglot, 765 drawings of katakana, 782 of hiragana) LT8 reads katakana better than hanjink, 92.8 to 90.1 %, and hanjink reads hiragana better, 97.6 to 91.6 %.
 - PP-OCRv6 is made for lines of text in photographs, not for single drawn characters.
 - A single kana is hard to tell from a kanji or from the other kana without its neighbours (ロ 口, ソ ン). Google's recognizer is made for text and got no text around it, which may be why it falls behind in kana.
