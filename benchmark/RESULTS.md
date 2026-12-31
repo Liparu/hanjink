@@ -8,6 +8,7 @@ Made by `python benchmark/run.py`. How it is measured and what the numbers do no
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | **hanjink** (this repository) | 97.3 | 99.7 | 99.8 | 68.3 / 98.3 / 100.0 | 97.0 | 99.7 | 99.8 | 24 |
 | [Google ML Kit Digital Ink, zh-Hani-CN](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | 97.3 | 99.5 | 99.7 | 78.3 / 98.3 / 100.0 | 97.1 | 99.5 | 99.7 | 12 |
+| the same, told the size of the writing area | 96.9 | 99.5 | 99.6 | 78.3 / 98.3 / 100.0 | 96.6 | 99.5 | 99.7 | 31 |
 | [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 79.2 | 93.7 | 96.1 | 28.3 / 81.7 / 96.7 | 78.7 | 93.1 | 95.8 | 167 |
 | [HanziLookupJS, data `mmah`](https://github.com/gugray/HanziLookupJS) | 4.8 | 8.2 | 9.6 | 0.0 / 1.7 / 28.3 | 3.7 | 6.8 | 8.2 | 3 |
 | [HanziLookupJS, data `orig`](https://github.com/gugray/HanziLookupJS) | 2.1 | 4.4 | 5.8 | 0.0 / 1.7 / 15.0 | 1.6 | 3.8 | 4.8 | 2 |
@@ -19,6 +20,7 @@ Made by `python benchmark/run.py`. How it is measured and what the numbers do no
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | **hanjink** (this repository) | 97.4 | 99.7 | 99.8 | 82.8 / 98.2 / 99.5 | 97.1 | 99.6 | 99.8 | 27 |
 | [Google ML Kit Digital Ink, zh-Hani-CN](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | 97.1 | 99.7 | 99.8 | 78.6 / 97.9 / 99.5 | 96.9 | 99.6 | 99.8 | 13 |
+| the same, told the size of the writing area | 96.9 | 99.6 | 99.7 | 78.2 / 97.7 / 99.4 | 96.6 | 99.6 | 99.8 | 17 |
 | [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 79.1 | 94.0 | 96.4 | 40.8 / 82.1 / 92.8 | 78.5 | 93.5 | 96.0 | 143 |
 | [HanziLookupJS, data `mmah`](https://github.com/gugray/HanziLookupJS) | 5.0 | 8.8 | 10.5 | 0.0 / 2.2 / 32.4 | 4.0 | 7.3 | 8.9 | 4 |
 | [HanziLookupJS, data `orig`](https://github.com/gugray/HanziLookupJS) | 2.1 | 4.4 | 5.8 | 0.0 / 0.8 / 14.0 | 1.7 | 3.6 | 4.7 | 2 |
@@ -30,6 +32,13 @@ With the choice limited to the 3,755 characters, hanjink against Google ML Kit:
 | --- | ---: | ---: | ---: | ---: | ---: |
 | first | 97.41 | 97.09 | +0.32 | +0.17 to +0.51 | 45 / 12 |
 | in 5 | 99.68 | 99.66 | +0.02 | -0.01 to +0.06 | 26 / 25 |
+
+With the choice limited to the 3,755 characters, hanjink against Google ML Kit told the size of the writing area:
+
+|  | hanjink | Google | difference in points | 95% writer-bootstrap confidence interval | writers with whom hanjink / Google is ahead |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| first | 97.41 | 96.87 | +0.54 | +0.39 to +0.74 | 57 / 2 |
+| in 5 | 99.68 | 99.60 | +0.08 | +0.03 to +0.14 | 39 / 15 |
 
 ## Checking a character against the one it should be
 
@@ -43,6 +52,8 @@ By the ranked list alone, for every engine the same way:
 |  | among the first 3 | 0.5 | 38.6 | 21.3 |
 | [Google ML Kit Digital Ink, zh-Hani-CN](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | first | 3.3 | 96.9 | 36.1 |
 |  | among the first 3 | 0.6 | 31.8 | 22.5 |
+| the same, told the size of the writing area | first | 3.6 | 96.7 | 37.4 |
+|  | among the first 3 | 0.6 | 32.9 | 23.2 |
 | [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | first | 21.1 | 94.0 | 58.4 |
 |  | among the first 3 | 9.4 | 55.7 | 42.4 |
 | [HanziLookupJS, data `mmah`](https://github.com/gugray/HanziLookupJS) | first | 95.8 | 98.7 | 98.7 |
@@ -73,6 +84,10 @@ By the lead of the expected character over the best other one, for engines that 
 | Engine | pen (3,000): first | in 5 | pictures, common characters (1,297): first | in 5 | pictures, rare characters (1,703): first | in 5 | ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | **hanjink** (this repository) | 97.9 | 99.5 | 99.2 | 99.8 | 97.1 | 99.5 | 15 |
+| [Google ML Kit Digital Ink, zh-Hani-TW](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | 97.0 | 99.4 | 8.2 | 16.2 | 0.9 | 2.8 | 50 |
+| the same, told the size of the writing area | 96.9 | 99.4 | 7.9 | 16.2 | 1.2 | 2.8 | 55 |
+| [Google ML Kit Digital Ink, zh-Hani-HK](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | 97.0 | 99.4 | 8.2 | 16.2 | 0.9 | 2.9 | 45 |
+| the same, told the size of the writing area | 96.9 | 99.4 | 7.9 | 16.2 | 1.2 | 2.8 | 45 |
 | [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 60.0 | 81.4 | 80.4 | 93.5 | 14.5 | 29.8 | 155 |
 
 ## Japanese
@@ -81,5 +96,6 @@ By the lead of the expected character over the best other one, for engines that 
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | **hanjink** (this repository) | 99.2 | 99.6 | 100.0 | 100.0 | 99.1 | 100.0 | 88.0 | 97.8 | 14 |
 | [Google ML Kit Digital Ink, ja](https://developers.google.com/ml-kit/vision/digital-ink-recognition) | 99.2 | 99.6 | 98.4 | 100.0 | 80.4 | 95.7 | 47.1 | 66.7 | 10 |
+| the same, told the size of the writing area | 99.2 | 99.6 | 98.4 | 100.0 | 78.3 | 94.8 | 45.3 | 66.7 | 13 |
 | [LT8 japanese-handwriting-onnx](https://huggingface.co/LT8/japanese-handwriting-onnx) | 99.6 | 99.6 | 100.0 | 100.0 | 91.3 | 100.0 | 89.8 | 99.6 | 14 |
 | [mini-kanji](https://github.com/ynishi2014/mini-kanji) | 99.6 | 100.0 | 99.6 | 100.0 | 99.1 | 99.6 | 86.7 | 95.6 | 3 |
