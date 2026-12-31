@@ -90,6 +90,8 @@ By the lead of the expected character over the best other one, for engines that 
 | the same, told the size of the writing area | 96.9 | 99.4 | 7.9 | 16.2 | 1.2 | 2.8 | 45 |
 | [PP-OCRv6 medium](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx) | 60.0 | 81.4 | 80.4 | 93.5 | 14.5 | 29.8 | 155 |
 
+A program made the strokes of the pictures, so their order and direction are not those of the hand. Google's recognizer depends on both, and its numbers for pictures do not say how well it reads: [README.md](README.md#traditional-and-japanese-beside-google).
+
 ## Japanese
 
 | Engine | kanji, one native writer (250): first | in 5 | kanji, one learner (250): first | in 5 | hiragana, 5 people (230): first | in 5 | katakana, 5 people (225): first | in 5 | ms |

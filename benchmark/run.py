@@ -247,7 +247,7 @@ def main():
             "", "`check` as it ships, with both of its thresholds, which were chosen on other writers:", "", *own]
     tw = traditional(TRADITIONAL)
     if tw:
-        out += ["", "## Traditional characters", "", *tw]
+        out += ["", "## Traditional characters", "", *tw, "", "A program made the strokes of the pictures, so their order and direction are not those of the hand. Google's recognizer depends on both, and its numbers for pictures do not say how well it reads: [README.md](README.md#traditional-and-japanese-beside-google)."]
     ja = japanese(JAPANESE)
     if ja:
         out += ["", "## Japanese", "", *ja]
