@@ -2,12 +2,18 @@
 
 [中文](README.zh.md) · [日本語](README.ja.md)
 
-Reads one handwritten Chinese or Japanese character from its pen strokes, and checks whether a drawing really is the character it should be. It runs in the browser, in Node, in Python and in Rust, without a server: a model of 17 to 23 MB for each script and a small library on top of ONNX Runtime (in a web page another 15 MB, 4 MB compressed; the Rust one needs no runtime).
+**Handwriting recognition for Chinese and Japanese that also knows when a character is written wrong.** Everything happens on the device, in the browser, Node, Python or Rust: no server, no account, nothing you write is sent anywhere.
 
 ![A handwritten 千 with the list of what it may be, checked against 干](docs/demo.png)
 
-- **Recognize:** strokes in, a ranked list of characters out.
-- **Check:** strokes and the expected character in, a verdict out: it passes, *looks like 千*, or *something is missing*. Where two characters are written nearly alike, both may pass, and the verdict names the more probable one. The whole drawing is judged at once, so the order, the number and the direction of the strokes play no part. (To teach stroke order, use [Hanzi Writer](https://hanziwriter.org), which checks stroke by stroke.)
+- **More accurate than Google ML Kit** on 224,590 quickly written drawings of everyday simplified characters: the right one comes first in 97.4 %, with Google's recognizer in 97.1 %. The lead is small but steady: hanjink was ahead with 45 of the 60 writers, Google with 12. [How it was measured](#how-well-it-reads)
+- **It sees the mistake, not just the character.** Tell it what should be there and it says that this *looks like 千*, or that *something is missing*. At its strictest setting (`strictness: 5`) it notices 96 % of look-alikes and 90 % of missing strokes, and questions 4 % of right characters. Going by Google's first guess alone, almost two thirds of the characters with a missing stroke would be taken for right.
+- **Write it your way.** In any order, in any direction, strokes joined or apart. We shuffled the strokes of 3,000 pen drawings and turned about half of them round: Google fell from 97.0 to 6.5 %, hanjink [stayed at 97.9 %](benchmark/README.md#traditional-and-japanese-beside-google).
+- **Rare characters too:** more than 7,000 simplified, 13,000 traditional and 3,200 Japanese ones, and kana.
+- **A few lines to add.** A small library and one model of 17 to 23 MB for each script, on top of ONNX Runtime (in a web page another 15 MB, 4 MB compressed; the Rust one needs no runtime).
+- **Or no library at all:** [hanjink mini](mini/README.md) is a whole recognizer of simplified characters in one 0.9 MB web page, and [kana.py](kana/README.md) reads kana from a single 27 kB Python file. Both suggest characters but do not check them, and read less surely than the full models.
+
+It is made for apps that teach writing, dictionaries and input by hand. To teach stroke order, use [Hanzi Writer](https://hanziwriter.org), which checks stroke by stroke.
 
 | script | knows | model |
 |---|---|---|
@@ -16,10 +22,6 @@ Reads one handwritten Chinese or Japanese character from its pen strokes, and ch
 | `ja` Japanese | 3,237 kanji and 177 kana | 17 MB |
 
 The examples below use `zh`; put `zh-tw` or `ja` in its place for the others. What they cannot do is under [Traditional and Japanese](#traditional-and-japanese).
-
-**In a single file:** [hanjink mini](mini/README.md) is one web page of 0.9 MB, model included, that suggests simplified characters without a server, a network or a library. It reads less surely than the full model and does not check.
-
-Only kana? [kana/](kana/README.md) reads them with a single 27 kB Python file.
 
 The name is hanzi + kanji + ink.
 
