@@ -18,7 +18,7 @@ echo '[[[10, 30], [90, 25]], [[50, 5], [45, 95]]]' | python kana.py
 
 ## How often it is right
 
-Measured on Omniglot, single kana by 17 people whose writing the network never saw, drawn stroke by stroke on a web page. The large network it learned from (17 MB, needs ONNX Runtime, not published yet) reads the same drawings.
+Measured on Omniglot, single kana by 17 people whose writing the network never saw, drawn stroke by stroke on a web page. Beside it stands the large network it learned from (17 MB, needs ONNX Runtime): an earlier state of [`ja`](../models/README.md), which is not published and reads kana a little differently from the one in `models/`.
 
 | | drawings | first | in the first 3 | first, ヘ and へ, リ and り as one | first, only this kana |
 | --- | ---: | ---: | ---: | ---: | ---: |
