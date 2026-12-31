@@ -37,6 +37,8 @@ hanjink.check(strokes, "千", "zh")
 
 把 `js/`、`models/` 和 `demo/ort/` 复制到网站即可。`strokes` 是笔画的列表，每一笔是点 `[x, y]` 的列表，y 向下增大，大小和位置不限。
 
-Rust 版本在 `rust/` 中，接口相同。安装方法、测试结果和尚未测量的内容见[英文说明](README.md)，与其他识别程序的比较见 [benchmark/](benchmark/README.md)。手指和鼠标书写还没有测量过；可以用 `demo/collect.html` 收集笔迹：页面会请人写一百个字，其中三分之一凭记忆写，最后得到一个文件；页面本身不发送任何内容。
+Python 用 `pip install .` 安装，三个模型会一并装好。Node 用 `npm install --install-links path/to/this/folder` 安装，同样自带三个模型。
+
+Rust 版本在 `rust/` 中，接口相同。详细用法、测试结果和尚未测量的内容见[英文说明](README.md)，与其他识别程序的比较见 [benchmark/](benchmark/README.md)。手指和鼠标书写还没有测量过；可以用 `demo/collect.html` 收集笔迹：页面会请人写一百个字，其中三分之一凭记忆写，最后得到一个文件；页面本身不发送任何内容。
 
 代码采用 MIT 许可证，模型仅限非商业使用，见 [models/](models/README.md)。

@@ -54,7 +54,7 @@ This is a whole page: write 千 in the square. `demo/pad.js` collects the stroke
 
 ### With npm
 
-`npm install --install-links path/to/this/folder` brings ONNX Runtime along.
+`npm install --install-links path/to/this/folder` installs the models too, all three, and ONNX Runtime.
 
 - **In Node:** `import { load } from 'hanjink-js'; const zh = await load('zh');`
 - **With a bundler** such as Vite: copy `models/` to the folder that is served as it is (`public/models/`) and call `await load('zh', { models: '/models/' })`.
@@ -64,6 +64,8 @@ This is a whole page: write 千 in the square. `demo/pad.js` collects the stroke
 ```sh
 pip install .
 ```
+
+This installs the models too, all three.
 
 ```python
 import hanjink

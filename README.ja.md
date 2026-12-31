@@ -38,6 +38,8 @@ hanjink.check(strokes, "千", "zh")
 
 `js/`、`models/`、`demo/ort/` をサイトにコピーして使います。`strokes` は画の配列で、一画は点 `[x, y]` の配列です。y は下向きで、大きさと位置は自由です。
 
+Python では `pip install .` でインストールします。三つのモデルも一緒に入ります。Node では `npm install --install-links path/to/this/folder` で、こちらも三つのモデルが入ります。
+
 Rust 版は `rust/` にあり、使い方は同じです。使い方の詳細、測定結果、まだ測っていないことは[英語の説明](README.md)、ほかの認識プログラムとの比較は [benchmark/](benchmark/README.md) にあります。指やマウスで書いた字はまだ測っていません。`demo/collect.html` で字を集められます。百字（三分の一は見ないで）を書いてもらい、最後に一つのファイルができます。ページは何も送信しません。
 
 コードは MIT ライセンスです。モデルは非商用に限ります（[models/](models/README.md)）。
