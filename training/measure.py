@@ -11,7 +11,6 @@ import random
 from pathlib import Path
 
 import numpy as np
-import onnxruntime as ort
 import torch
 
 from model import Samples
@@ -60,6 +59,7 @@ def main():
             for y in q:
                 if x != y:
                     look.setdefault(ix[x], set()).add(ix[y])
+    import onnxruntime as ort          # only here: the helpers above also serve scripts that run without it
     o = ort.SessionOptions()
     o.intra_op_num_threads = 1
     net = ort.InferenceSession(str(a.model), o, providers=['CPUExecutionProvider'])

@@ -1,0 +1,89 @@
+--- a/model.py
++++ b/model.py
+@@ -3,8 +3,7 @@
+ A sample is a list of points (x, y, 0..255) with a mark on the first point of every stroke. The picture has three channels.
+ The first holds, for every pixel, how close it lies to the nearest line segment, so the drawing is sharp at any size and
+ independent of pen speed. The other two hold the direction of that line. Every stroke counts as drawn to the right and
+-down, however it was drawn, and where two lines are equally close, as in every bend, their directions are averaged. So the
+-way and the order in which the strokes were made change nothing: a network that saw a trace of them would learn to rely on it.
++down, however it was drawn, so the way and the order in which the strokes were made change nothing.
+ """
+ import math
+ import numba
+@@ -19,8 +18,7 @@
+ REACH = 2.0           # the frame reaches so many standard deviations of the ink from its centre
+ PRESS = 3.5           # pixels into which everything beyond the frame is pressed
+ LEAN = .8             # a stroke from (0, 0) to (x, y) was drawn "forwards" if y + LEAN * x >= 0
+-SAME = 1e-3           # lines whose squared distances to a pixel differ by less count as equally close
+-CLOSED = .01          # a stroke that ends so near its beginning (in pixels) has no direction
++SAME = 1e-3           # lines closer to a pixel than this to each other count as equally close: the first one gives the direction
+ 
+ 
+ # --- drawing -----------------------------------------------------------------------------------------------------------
+@@ -36,8 +34,6 @@
+         wx = wy = mx = my = sx = sy = 0.
+         for i in range(k):
+             dx, dy = (0., 0.) if last[i] else (x[i + 1] - x[i], y[i + 1] - y[i])
+-            if last[i] and i and not last[i - 1]:                        # the end of a stroke is no line; a lone dot counts a little
+-                continue
+             u, v, h = x[i] + dx / 2, y[i] + dy / 2, math.sqrt(dx * dx + dy * dy) + tiny
+             if a - tiny <= u <= b + tiny:
+                 wx, mx, sx = wx + h, mx + h * u, sx + h * (u * u + dx * dx / 12)
+@@ -165,39 +161,32 @@
+         px, py = px + (SIZE - 1) / 2, py + (SIZE - 1) / 2
+         for j in range(k):
+             x[j], y[j] = _press((x[j] - cx) * z, hx * z) + px, _press((y[j] - cy) * z, hy * z) + py
+-        near = np.full((n, n), 1e9)
+-        kx, ky, many = np.zeros((n, n), np.float32), np.zeros((n, n), np.float32), np.zeros((n, n), np.float32)
++        near, mark = np.full((n, n), 1e9), np.full((n, n), 1e9)
++        kx, ky = np.zeros((n, n), np.float32), np.zeros((n, n), np.float32)
+         r = w / 2 + 1
+         sign, e = np.ones(k), 0
+         for j in range(k):                                               # every stroke counts as drawn to the right and down, however it was drawn
+             if last[j]:
+-                f = y[j] - y[e] + LEAN * (x[j] - x[e])
+-                sign[e:j + 1] = 0 if abs(f) < CLOSED else math.copysign(1, f)
++                if y[j] - y[e] + LEAN * (x[j] - x[e]) < 0:
++                    sign[e:j + 1] = -1
+                 e = j + 1
+-        for which in (False, True):                                      # every pixel: how close is the nearest line segment? Then: which way does it run?
+-            for j in range(k):
+-                ax, ay = x[j], y[j]
+-                bx, by = (ax, ay) if last[j] else (x[j + 1], y[j + 1])
+-                vx, vy = bx - ax, by - ay
+-                ll = vx * vx + vy * vy + 1e-6
+-                if which and ll < 2e-6:                                  # a point is no line
+-                    continue
+-                gx, gy = sign[j] * vx / math.sqrt(ll), sign[j] * vy / math.sqrt(ll)
+-                for v in range(max(0, int(min(ay, by) - r)), min(n - 1, int(max(ay, by) + r) + 1) + 1):
+-                    for u in range(max(0, int(min(ax, bx) - r)), min(n - 1, int(max(ax, bx) + r) + 1) + 1):
+-                        t = min(1., max(0., ((u - ax) * vx + (v - ay) * vy) / ll))
+-                        q_ = (u - ax - t * vx) ** 2 + (v - ay - t * vy) ** 2
+-                        if not which:
+-                            near[v, u] = min(near[v, u], q_)
+-                        elif q_ <= near[v, u] + SAME:
+-                            kx[v, u] += gx
+-                            ky[v, u] += gy
+-                            many[v, u] += 1
++        for j in range(k):                                               # every pixel: how close is the nearest line segment?
++            ax, ay = x[j], y[j]
++            bx, by = (ax, ay) if last[j] else (x[j + 1], y[j + 1])
++            vx, vy = bx - ax, by - ay
++            ll = vx * vx + vy * vy + 1e-6
++            for v in range(max(0, int(min(ay, by) - r)), min(n - 1, int(max(ay, by) + r) + 1) + 1):
++                for u in range(max(0, int(min(ax, bx) - r)), min(n - 1, int(max(ax, bx) + r) + 1) + 1):
++                    t = min(1., max(0., ((u - ax) * vx + (v - ay) * vy) / ll))
++                    q_ = (u - ax - t * vx) ** 2 + (v - ay - t * vy) ** 2
++                    near[v, u] = min(near[v, u], q_)
++                    if q_ < mark[v, u] - SAME:
++                        mark[v, u] = q_
++                        kx[v, u], ky[v, u] = sign[j] * vx / math.sqrt(ll), sign[j] * vy / math.sqrt(ll)
+         for v in range(n):
+             for u in range(n):
+                 q_ = min(1., max(0., .5 + w / 2 - math.sqrt(near[v, u])))
+-                m = q_ / max(1., many[v, u])
+-                out[i, 0, v, u], out[i, 1, v, u], out[i, 2, v, u] = q_, m * kx[v, u], m * ky[v, u]
++                out[i, 0, v, u], out[i, 1, v, u], out[i, 2, v, u] = q_, q_ * kx[v, u], q_ * ky[v, u]
+ 
+ 
+ def paint(samples, i, strength=None, drop=False, g=None, turn=False):

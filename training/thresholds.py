@@ -4,8 +4,9 @@
 
 A drawing is questioned when `margin` is below its threshold ("looks like X") or `complete` below its own ("something is
 missing"). For 1, 2 and 5 % of right drawings questioned, the budget is divided between the two so that the average of caught
-look-alikes and caught missing strokes is highest. `strict` lists look-alikes that the network mixes up most: there the other
-character being more probable is enough. Every character weighs the same.
+look-alikes and caught missing strokes is highest; a look-alike that is also named counts half as much again. `strict` lists
+look-alikes that the network mixes up most: there the other character being more probable is enough. Every character weighs
+the same.
 """
 import argparse
 import json
@@ -60,7 +61,8 @@ def main():
             caught = (swap['margin'] < tm) | (ss & (swap['margin'] < 0))
             return tm, tc, share(caught | (swap['complete'] < tc), ws), share((missing['margin'] < tm) | (missing['complete'] < tc), wm), share(caught, ws), share(looks | (right['complete'] < tc), w)
 
-        best = max((at(f, set()) for f in np.linspace(.05, .95, 19)), key=lambda x: x[2] + x[3])
+        worth = lambda x: x[2] + x[3] + x[4] / 2                     # a look-alike that is named helps the writer more than "something is missing"
+        best = max((at(f, set()) for f in np.linspace(.05, .95, 19)), key=worth)
         print(f'{budget:.0%}: without strict pairs  margin < {best[0]:.2f}, complete < {best[1]:.2f}: swaps {best[2]:.1%} ({best[4]:.1%} named as a look-alike), missing stroke {best[3]:.1%}')
         # pairs mixed up at this budget: what the rule "the other one is more probable" would add and cost
         ok = set()
@@ -71,7 +73,7 @@ def main():
             cost = np.mean((right['margin'][q] < 0) & (right['other'][q] == o) & (right['margin'][q] >= best[0]) & (right['complete'][q] >= best[1])) if q.any() else 1
             if gain >= a.least and cost <= a.most and gain > 3 * cost:
                 ok.add((e, o))
-        both = max((at(f, ok) for f in np.linspace(.05, .95, 19)), key=lambda x: x[2] + x[3])
+        both = max((at(f, ok) for f in np.linspace(.05, .95, 19)), key=worth)
         print(f'     with {len(ok)} strict pairs     margin < {both[0]:.2f}, complete < {both[1]:.2f}: swaps {both[2]:.1%} ({both[4]:.1%} named), missing stroke {both[3]:.1%}, questioned {both[5]:.2%}')
         print('    ', ' '.join(sorted(chars[e] + '/' + chars[o] for e, o in ok)))
         s = {}

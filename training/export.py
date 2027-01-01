@@ -48,9 +48,18 @@ def origin(folder, script, spec):
 
 
 class Reader(nn.Module):
-    def __init__(self, net, alike, prior):
+    def __init__(self, net, alike, prior, order=()):
+        """order: groups of characters drawn the same way, as numbers, the more common one first"""
         super().__init__()
         self.net = net
+        self.sizes, place = sorted({len(g) for g in order}), torch.arange(len(alike))
+        at = len(alike)
+        for k in self.sizes:
+            g = torch.tensor([g for g in order if len(g) == k])
+            self.register_buffer(f'order{k}', g)
+            place[g.flatten()] = at + torch.arange(g.numel())
+            at += g.numel()
+        self.register_buffer('place', place)
         self.register_buffer('prior', prior)
         self.register_buffer('alike', alike)
         self.register_buffer('grid', torch.arange(SIZE, dtype=torch.float32))
@@ -108,6 +117,9 @@ class Reader(nn.Module):
         a, b = self.net(self.picture(points, stroke))
         raw = self.net.cls(a)                                            # the judge compares without the preference for common characters
         scores = F.log_softmax(raw + self.prior, 1)
+        if self.sizes:                                                   # the drawing cannot tell which of them is meant: the best score goes to the most common
+            best = [scores[:, getattr(self, f'order{k}')].topk(k, 2)[0].flatten(1) for k in self.sizes]
+            scores = torch.cat([scores, *best], 1)[:, self.place]
         same = self.alike[expected]
         own = raw.gather(1, same).amax(1)
         best, other = raw.scatter(1, same, -1e9).max(1)
@@ -186,7 +198,8 @@ def main():
         for i in q:
             alike[i] = torch.tensor(([i] + [j for j in q if j != i] + [i] * k)[:k])
     rare = set(spec.get('rare', '')) if a.rare else set()
-    r = Reader(net, alike, torch.tensor([-a.rare if c in rare else 0. for c in chars])).eval()
+    r = Reader(net, alike, torch.tensor([-a.rare if c in rare else 0. for c in chars]),
+               [[at[c] for c in g] for g in spec.get('alike', []) if g not in spec.get('told_apart', [])]).eval()
     n, s = torch.export.Dim('n'), torch.export.Dim('s')
     p = torch.rand(2, 40, 2) * 200
     st = torch.arange(40)[None].repeat(2, 1) // 9
@@ -214,7 +227,7 @@ def main():
         t = [v.numpy() for v in r(xy, st, e)]
     print(f, f'{len(raw) / 1e6:.2f} MB, {len(chars)} characters; against the trained network on {len(xy)} drawings: same first {(o[0].argmax(1) == t[0].argmax(1)).mean():.0%},',
           'largest difference of margin and completeness', [round(float(np.abs(o[i] - t[i]).max()), 3) for i in (2, 3)])
-    meta = {'format': 1, 'script': a.script, 'chars': chars, 'alike': [g for g in spec.get('alike', [])], 'learned_from': origin(a.data, a.script, spec), 'rare': ''.join(c for c in chars if c in rare),
+    meta = {'format': 1, 'script': a.script, 'chars': chars, 'alike': spec.get('alike', []), 'learned_from': origin(a.data, a.script, spec), 'rare': ''.join(c for c in chars if c in rare),
             'rare_penalty': a.rare, 'thresholds': {}}
     (a.out / f'{a.script}.json').write_text(json.dumps(meta, ensure_ascii=False), encoding='utf-8')
 
